@@ -1,0 +1,117 @@
+
+---STDERR---
+ts-jest[config] (WARN) message TS151001: If you have issues related to imports, you should consider setting `esModuleInterop` to `true` in your TypeScript configuration file (usually `tsconfig.json`). See https://blogs.msdn.microsoft.com/typescript/2018/01/31/announcing-typescript-2-7/#easier-ecmascript-module-interoperability for more information.
+FAIL test/Code.test.ts
+  Code.ts API Tests
+    √ getActivePractices 開催中の練習と登録者数を取得できるか (5 ms)
+    × addPractice 新しい練習を追加できるか (5 ms)
+    √ submitRegistration 参加登録を行い、登録データシートに追記されるか (3 ms)
+    √ cancelRegistration 登録をキャンセル(ステータス更新)できるか (3 ms)
+    √ submitRegistration 存在しない練習IDを指定した場合はエラーになるか (9 ms)
+    × submitRegistration 定員オーバーの練習に登録しようとするとエラーになるか (18 ms)
+    √ getUserRegistrations 特定ユーザーの有効な登録のみを取得できるか (1 ms)
+    √ getPracticeResults 練習ごとに参加者が正しくグループ化されるか (1 ms)
+
+  ● Code.ts API Tests › addPractice 新しい練習を追加できるか
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "P-002"
+    Received: "P - 002 "
+
+      209 |
+      210 |     expect(res.success).toBe(true);
+    > 211 |     expect(res.newId).toBe('P-002');
+          |                       ^
+      212 |
+      213 |     const settingsSheet = mockSS.getSheetByName('設定');
+      214 |     expect(settingsSheet?.data.length).toBe(3);
+
+      at Object.<anonymous> (test/Code.test.ts:211:23)
+
+  ● Code.ts API Tests › submitRegistration 定員オーバーの練習に登録しようとするとエラーになるか
+
+    expect(received).toThrow(expected)
+
+    Expected substring: "申し訳ありません。「2024/07/01 18:00-21:00」の練習は先ほど定員に達しました"
+    Received message:   "申し訳ありません。「2024/07/01 18:00 -21:00」の練習は先ほど定員に達しました。"
+
+          58 |     return { success: true };
+          59 |   } catch (error: any) {
+        > 60 |     throw new Error(error.message);
+             |           ^
+          61 |   } finally {
+          62 |     lock.releaseLock();
+          63 |   }
+
+      at submitRegistration (src/api/registration.ts:60:11)
+      at test/Code.test.ts:292:36
+      at Object.<anonymous> (node_modules/expect/build/index.js:1824:9)
+      at Object.throwingMatcher [as toThrow] (node_modules/expect/build/index.js:2235:93)
+      at Object.<anonymous> (test/Code.test.ts:292:48)
+      at Object.<anonymous> (test/Code.test.ts:292:48)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 6 passed, 8 total
+Snapshots:   0 total
+Time:        2.38 s
+Ran all test suites matching test/Code.test.ts.
+
+---MSG---
+Command failed: npx jest test/Code.test.ts
+ts-jest[config] (WARN) message TS151001: If you have issues related to imports, you should consider setting `esModuleInterop` to `true` in your TypeScript configuration file (usually `tsconfig.json`). See https://blogs.msdn.microsoft.com/typescript/2018/01/31/announcing-typescript-2-7/#easier-ecmascript-module-interoperability for more information.
+FAIL test/Code.test.ts
+  Code.ts API Tests
+    √ getActivePractices 開催中の練習と登録者数を取得できるか (5 ms)
+    × addPractice 新しい練習を追加できるか (5 ms)
+    √ submitRegistration 参加登録を行い、登録データシートに追記されるか (3 ms)
+    √ cancelRegistration 登録をキャンセル(ステータス更新)できるか (3 ms)
+    √ submitRegistration 存在しない練習IDを指定した場合はエラーになるか (9 ms)
+    × submitRegistration 定員オーバーの練習に登録しようとするとエラーになるか (18 ms)
+    √ getUserRegistrations 特定ユーザーの有効な登録のみを取得できるか (1 ms)
+    √ getPracticeResults 練習ごとに参加者が正しくグループ化されるか (1 ms)
+
+  ● Code.ts API Tests › addPractice 新しい練習を追加できるか
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "P-002"
+    Received: "P - 002 "
+
+      209 |
+      210 |     expect(res.success).toBe(true);
+    > 211 |     expect(res.newId).toBe('P-002');
+          |                       ^
+      212 |
+      213 |     const settingsSheet = mockSS.getSheetByName('設定');
+      214 |     expect(settingsSheet?.data.length).toBe(3);
+
+      at Object.<anonymous> (test/Code.test.ts:211:23)
+
+  ● Code.ts API Tests › submitRegistration 定員オーバーの練習に登録しようとするとエラーになるか
+
+    expect(received).toThrow(expected)
+
+    Expected substring: "申し訳ありません。「2024/07/01 18:00-21:00」の練習は先ほど定員に達しました"
+    Received message:   "申し訳ありません。「2024/07/01 18:00 -21:00」の練習は先ほど定員に達しました。"
+
+          58 |     return { success: true };
+          59 |   } catch (error: any) {
+        > 60 |     throw new Error(error.message);
+             |           ^
+          61 |   } finally {
+          62 |     lock.releaseLock();
+          63 |   }
+
+      at submitRegistration (src/api/registration.ts:60:11)
+      at test/Code.test.ts:292:36
+      at Object.<anonymous> (node_modules/expect/build/index.js:1824:9)
+      at Object.throwingMatcher [as toThrow] (node_modules/expect/build/index.js:2235:93)
+      at Object.<anonymous> (test/Code.test.ts:292:48)
+      at Object.<anonymous> (test/Code.test.ts:292:48)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 6 passed, 8 total
+Snapshots:   0 total
+Time:        2.38 s
+Ran all test suites matching test/Code.test.ts.

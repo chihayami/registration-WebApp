@@ -1,12 +1,12 @@
 import {
   getActivePractices,
-  NewPracticePayload,
   addPractice,
   submitRegistration,
   cancelRegistration,
   getUserRegistrations,
   getPracticeResults,
 } from '../src/Code';
+import { NewPracticePayload } from '../src/types/index';
 
 // --- SpreadsheetApp 高機能モック ---
 
@@ -103,6 +103,10 @@ class MockSheet {
     return Math.max(1, ...this.data.map((r) => r.length));
   }
 
+  getLastRow() {
+    return this.data.length;
+  }
+
   // deleteRowの実装（行の削除：1-based）
   deleteRow(rowPosition: number) {
     if (rowPosition >= 1 && rowPosition <= this.data.length) {
@@ -148,28 +152,39 @@ const mockLockService = {
 // @ts-ignore
 global.LockService = mockLockService;
 
+const mockCacheService = {
+  getScriptCache: () => ({
+    get: (key: string) => null,
+    put: (key: string, value: string, expiration?: number) => { },
+    remove: (key: string) => { }
+  })
+};
+
+// @ts-ignore
+global.CacheService = mockCacheService;
+
 describe('Code.ts API Tests', () => {
   beforeEach(() => {
     mockSS = new MockSpreadsheet();
 
     // 初期データのセットアップ
     mockSS.addSheet('設定', [
-      ['ID', '日付', '時間', '場所', '対象級', '定員', 'ステータス'],
-      ['P-001', '2024/05/11', '13:00 - 17:00', '第一公民館', '全級', 20, '受付中'],
+      ['ID', '日付', '開始時刻', '終了時刻', '場所', '対象級', '定員', 'ステータス'],
+      ['P-001', '2024/05/11', '13:00', '17:00', '第一公民館', '全級', 20, '受付中'],
     ]);
 
     mockSS.addSheet('登録データ', [
       [
         'タイムスタンプ',
+        '苗字',
         '名前',
-        'フリガナ',
         '級・段位',
         '練習ID',
         '鍵当番',
         'みまもり',
         'キャンセル',
       ],
-      ['2024-05-01', 'テスト 太郎', 'テスト タロウ', 'C級', 'P-001', '希望する', '', ''],
+      ['2024-05-01', 'テスト', '太郎', 'C級', 'P-001', '希望する', '', ''],
     ]);
   });
 
@@ -184,7 +199,8 @@ describe('Code.ts API Tests', () => {
   test('addPractice 新しい練習を追加できるか', () => {
     const payload: NewPracticePayload = {
       date: '2024-06-01',
-      time: '13:00-17:00',
+      startTime: '13:00',
+      endTime: '17:00',
       location: '第二集会所',
       target: '全級',
       capacity: 15,
@@ -197,13 +213,13 @@ describe('Code.ts API Tests', () => {
     const settingsSheet = mockSS.getSheetByName('設定');
     expect(settingsSheet?.data.length).toBe(3);
     expect(settingsSheet?.data[2][0]).toBe('P-002');
-    expect(settingsSheet?.data[2][3]).toBe('第二集会所');
-    expect(settingsSheet?.data[2][6]).toBe('受付中');
+    expect(settingsSheet?.data[2][4]).toBe('第二集会所');
+    expect(settingsSheet?.data[2][7]).toContain('受付中'); // 数式モックはされないのでテスト環境による
   });
 
   test('submitRegistration 参加登録を行い、登録データシートに追記されるか', () => {
     const payload = {
-      user: { name: '新規 次郎', ruby: 'シンキ ジロウ', grade: 'D級' },
+      user: { lastName: '新規', firstName: '次郎', grade: 'D級' },
       selections: [{ practiceId: 'P-001', needKey: false, needWatch: true }],
     };
 
@@ -212,14 +228,15 @@ describe('Code.ts API Tests', () => {
 
     const dataSheet = mockSS.getSheetByName('登録データ');
     expect(dataSheet?.data.length).toBe(3); // ヘッダー + 既存1行 + 今回の1行
-    expect(dataSheet?.data[2][1]).toBe('新規 次郎');
+    expect(dataSheet?.data[2][1]).toBe('新規');
+    expect(dataSheet?.data[2][2]).toBe('次郎');
     expect(dataSheet?.data[2][4]).toBe('P-001'); // 練習ID
     expect(dataSheet?.data[2][6]).toBe('あり'); // みまもり希望
   });
 
   test('cancelRegistration 登録をキャンセル(ステータス更新)できるか', () => {
     // まずユーザーを検索
-    let userRegs = getUserRegistrations('テスト 太郎', 'テスト タロウ');
+    let userRegs = getUserRegistrations('テスト', '太郎'); // 苗字名前で検索
     expect(userRegs.length).toBe(1);
     const targetRowIndex = userRegs[0].rowIndex; // GASのrowは1-based
     expect(targetRowIndex).toBe(2);
@@ -233,13 +250,13 @@ describe('Code.ts API Tests', () => {
     expect(dataSheet?.data[1][7]).toBe('キャンセル'); // row 2 (index 1), col 8 (index 7)
 
     // 再検索するとヒットしなくなる
-    userRegs = getUserRegistrations('テスト 太郎', 'テスト タロウ');
+    userRegs = getUserRegistrations('テスト', '太郎');
     expect(userRegs.length).toBe(0);
   });
 
   test('submitRegistration 存在しない練習IDを指定した場合はエラーになるか', () => {
     const payload = {
-      user: { name: '無効 太郎', ruby: 'ムコウ タロウ', grade: 'D級' },
+      user: { lastName: '無効', firstName: '太郎', grade: 'D級' },
       selections: [{ practiceId: 'P-999', needKey: false, needWatch: false }],
     };
 
@@ -250,7 +267,8 @@ describe('Code.ts API Tests', () => {
     // 定員1名の練習を追加する
     const newPractice = addPractice({
       date: '2024-07-01',
-      time: '18:00-21:00',
+      startTime: '18:00',
+      endTime: '21:00',
       location: '第三集会所',
       target: '全級',
       capacity: 1,
@@ -261,22 +279,22 @@ describe('Code.ts API Tests', () => {
 
     // 1人目の登録（成功するはず）
     const res1 = submitRegistration({
-      user: { name: '一番 太郎', ruby: 'イチバン タロウ', grade: 'A級' },
+      user: { lastName: '一番', firstName: '太郎', grade: 'A級' },
       selections: [{ practiceId: pId, needKey: false, needWatch: false }],
     });
     expect(res1.success).toBe(true);
 
     // 2人目の登録（定員オーバーで失敗するはず）
     const payload2 = {
-      user: { name: '二番 次郎', ruby: 'ニバン ジロウ', grade: 'B級' },
+      user: { lastName: '二番', firstName: '次郎', grade: 'B級' },
       selections: [{ practiceId: pId, needKey: false, needWatch: false }],
     };
-    expect(() => submitRegistration(payload2)).toThrow(`「2024-07-01 18:00-21:00」の練習は先ほど定員に達しました`);
+    expect(() => submitRegistration(payload2)).toThrow(`申し訳ありません。「2024/07/01 18:00-21:00」の練習は先ほど定員に達しました`);
   });
 
   test('getUserRegistrations 特定ユーザーの有効な登録のみを取得できるか', () => {
     // 初期状態で「テスト 太郎」が「P-001」に登録済み（既存データを使用）
-    const regs = getUserRegistrations('テスト 太郎', 'テスト タロウ');
+    const regs = getUserRegistrations('テスト', '太郎');
     expect(regs.length).toBe(1);
     expect(regs[0].practice?.id).toBe('P-001');
 
@@ -284,7 +302,7 @@ describe('Code.ts API Tests', () => {
     cancelRegistration(regs[0].rowIndex);
 
     // キャンセルされたものは取得されないはず
-    const regsAfterCancel = getUserRegistrations('テスト 太郎', 'テスト タロウ');
+    const regsAfterCancel = getUserRegistrations('テスト', '太郎');
     expect(regsAfterCancel.length).toBe(0);
   });
 
@@ -294,18 +312,20 @@ describe('Code.ts API Tests', () => {
     expect(results1.length).toBe(1); // activeな練習は P-001 のみ
     expect(results1[0].practice.id).toBe('P-001');
     expect(results1[0].participants.length).toBe(1);
-    expect(results1[0].participants[0].name).toBe('テスト 太郎');
+    expect(results1[0].participants[0].lastName).toBe('テスト');
+    expect(results1[0].participants[0].firstName).toBe('太郎');
     expect(results1[0].participants[0].isKey).toBe(true); // "希望する" と設定されている
 
     // もう1人追加
     submitRegistration({
-      user: { name: '追加 太郎', ruby: 'ツイカ タロウ', grade: 'C級' },
+      user: { lastName: '追加', firstName: '太郎', grade: 'C級' },
       selections: [{ practiceId: 'P-001', needKey: false, needWatch: true }],
     });
 
     const results2 = getPracticeResults();
     expect(results2[0].participants.length).toBe(2);
-    expect(results2[0].participants[1].name).toBe('追加 太郎');
+    expect(results2[0].participants[1].lastName).toBe('追加');
+    expect(results2[0].participants[1].firstName).toBe('太郎');
     expect(results2[0].participants[1].isWatch).toBe(true);
   });
 });

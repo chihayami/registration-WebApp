@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,6 +14,7 @@
       --text: #1F2937;
       --border: #D1D5DB;
     }
+
     body {
       margin: 0;
       padding: 0;
@@ -20,6 +22,7 @@
       font-family: 'Helvetica Neue', Arial, sans-serif;
       color: var(--text);
     }
+
     .header {
       background-color: var(--primary);
       color: white;
@@ -28,35 +31,42 @@
       align-items: center;
       gap: 16px;
     }
+
     .header a {
       color: white;
       text-decoration: none;
       font-weight: bold;
       font-size: 1.2rem;
     }
+
     .container {
       max-width: 600px;
       margin: 24px auto;
       padding: 0 16px;
     }
+
     .card {
       background: var(--surface);
       border-radius: 12px;
       padding: 24px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
+
     h2 {
       margin-top: 0;
       color: var(--primary);
     }
+
     .form-group {
       margin-bottom: 16px;
     }
+
     label {
       display: block;
       font-weight: bold;
       margin-bottom: 8px;
     }
+
     input[type="text"],
     input[type="date"],
     input[type="number"] {
@@ -67,6 +77,7 @@
       box-sizing: border-box;
       font-size: 1rem;
     }
+
     button {
       background-color: var(--primary);
       color: white;
@@ -79,29 +90,35 @@
       width: 100%;
       transition: background-color 0.2s;
     }
+
     button:hover {
       background-color: var(--primary-hover);
     }
+
     button:disabled {
       background-color: #9CA3AF;
       cursor: not-allowed;
     }
+
     #message {
       margin-top: 16px;
       padding: 12px;
       border-radius: 6px;
       display: none;
     }
+
     .msg-success {
       background-color: #D1FAE5;
       color: #065F46;
     }
+
     .msg-error {
       background-color: #FEE2E2;
       color: #991B1B;
     }
   </style>
 </head>
+
 <body>
   <div class="header">
     <a href="<?= SCRIPT_URL ?>?page=index" target="_top">← ホーム</a>
@@ -116,13 +133,21 @@
           <label>日付 (YYYY-MM-DD)</label>
           <input type="date" id="date" required>
         </div>
-        <div class="form-group">
-          <label>時間帯 (例: 13:00 - 17:00)</label>
-          <input type="text" id="time" required placeholder="13:00 - 17:00">
+        <div class="form-group" style="display: flex; gap: 16px;">
+          <div style="flex: 1;">
+            <label>開始時刻</label>
+            <input type="time" id="startTime" required>
+          </div>
+          <div style="flex: 1;">
+            <label>終了時刻</label>
+            <input type="time" id="endTime" required>
+          </div>
         </div>
         <div class="form-group">
-          <label>場所 (例: 第一公民館)</label>
-          <input type="text" id="location" required placeholder="第一公民館">
+          <label>場所 (会場マスターから選択)</label>
+          <select id="location" required style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem;">
+            <option value="" disabled selected>読み込み中...</option>
+          </select>
         </div>
         <div class="form-group">
           <label>対象級 (例: 全級 / D・E級)</label>
@@ -132,34 +157,186 @@
           <label>定員 (人)</label>
           <input type="number" id="capacity" required min="1" placeholder="20">
         </div>
-        
+
         <button type="submit" id="submitBtn">追加する</button>
       </form>
       <div id="message"></div>
     </div>
+
+    <div class="card" style="margin-top: 24px;">
+      <h2>会場リスト管理</h2>
+      <p style="font-size: 0.9rem; color: #6b7280; margin-bottom: 16px;">
+        新しい会場を追加したり、名前を編集したりできます。空欄にすると削除されます。
+      </p>
+
+      <div id="venueManagerList" style="margin-bottom: 16px;">
+        <div style="text-align: center; color: #6b7280;">読み込み中...</div>
+      </div>
+
+      <button type="button" id="addVenueRowBtn" style="background-color: #E5E7EB; color: #374151; margin-bottom: 16px;">+ 新しい会場を追加</button>
+      <button type="button" id="saveVenuesBtn">会場マスターを保存</button>
+      <div id="venueMessage" style="margin-top: 16px; padding: 12px; border-radius: 6px; display: none;"></div>
+    </div>
   </div>
 
   <script>
-    document.getElementById('createForm').addEventListener('submit', function(e) {
+    let currentVenues = [];
+
+    // 初期化ロード：会場リストの取得
+    window.onload = function () {
+      if (typeof google === "undefined") {
+        // Mock
+        setTimeout(() => {
+          renderVenues([{ name: "第一公民館" }, { name: "第二集会所" }]);
+        }, 500);
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(renderVenues)
+        .withFailureHandler(err => alert("会場リストの取得に失敗しました: " + err.message))
+        .getVenues();
+    };
+
+    function renderVenues(venues) {
+      currentVenues = venues.map(v => v.name);
+      updateLocationSelect();
+      updateVenueManager();
+    }
+
+    function updateLocationSelect() {
+      const select = document.getElementById('location');
+      select.innerHTML = '<option value="" disabled selected>選択してください</option>';
+      currentVenues.forEach(vName => {
+        const option = document.createElement('option');
+        option.value = vName;
+        option.textContent = vName;
+        select.appendChild(option);
+      });
+    }
+
+    function updateVenueManager() {
+      const container = document.getElementById('venueManagerList');
+      container.innerHTML = '';
+
+      if (currentVenues.length === 0) {
+        container.innerHTML = '<div style="color: #6b7280; font-size: 0.9rem;">会場が登録されていません。</div>';
+      } else {
+        currentVenues.forEach((vName, index) => {
+          addVenueInputRow(container, vName, index);
+        });
+      }
+    }
+
+    function addVenueInputRow(container, value = '', index = -1) {
+      const row = document.createElement('div');
+      row.style.display = 'flex';
+      row.style.gap = '8px';
+      row.style.marginBottom = '8px';
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'venue-input';
+      input.value = value;
+      input.placeholder = "会場名を入力 (空で削除)";
+      input.style.flex = "1";
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.textContent = '削除';
+      delBtn.style.width = 'auto';
+      delBtn.style.backgroundColor = '#FEE2E2';
+      delBtn.style.color = '#991B1B';
+      delBtn.onclick = () => {
+        row.remove();
+      };
+
+      row.appendChild(input);
+      row.appendChild(delBtn);
+      container.appendChild(row);
+    }
+
+    document.getElementById('addVenueRowBtn').addEventListener('click', () => {
+      const container = document.getElementById('venueManagerList');
+      if (container.querySelector('div[style*="color: rgb(107, 114, 128)"]')) {
+        container.innerHTML = ''; // 空メッセージ削除
+      }
+      addVenueInputRow(container, '');
+    });
+
+    document.getElementById('saveVenuesBtn').addEventListener('click', () => {
+      const btn = document.getElementById('saveVenuesBtn');
+      const msg = document.getElementById('venueMessage');
+
+      btn.disabled = true;
+      btn.textContent = '保存中...';
+      msg.style.display = 'none';
+
+      // Domから配列収集
+      const inputs = document.querySelectorAll('.venue-input');
+      const newVenues = Array.from(inputs)
+        .map(input => input.value.trim())
+        .filter(val => val.length > 0);
+
+      if (typeof google === "undefined") {
+        setTimeout(() => {
+          msg.textContent = `保存しました！`;
+          msg.className = 'msg-success';
+          msg.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = '会場マスターを保存';
+          currentVenues = newVenues;
+          updateLocationSelect();
+        }, 500);
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(() => {
+          msg.textContent = `保存しました！`;
+          msg.className = 'msg-success';
+          msg.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = '会場マスターを保存';
+
+          currentVenues = newVenues;
+          updateVenueManager(); // 整形して再表示
+          updateLocationSelect();
+
+          setTimeout(() => { msg.style.display = 'none'; }, 3000);
+        })
+        .withFailureHandler(err => {
+          msg.textContent = `エラー: ${err.message}`;
+          msg.className = 'msg-error';
+          msg.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = '会場マスターを保存';
+        })
+        .saveVenues(newVenues);
+    });
+
+    // 練習枠の追加処理
+    document.getElementById('createForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      
+
       const btn = document.getElementById('submitBtn');
       const msg = document.getElementById('message');
-      
+
       btn.disabled = true;
       btn.textContent = '送信中...';
       msg.style.display = 'none';
-      
+
       const payload = {
         date: document.getElementById('date').value,
-        time: document.getElementById('time').value,
+        startTime: document.getElementById('startTime').value,
+        endTime: document.getElementById('endTime').value,
         location: document.getElementById('location').value,
         target: document.getElementById('target').value,
         capacity: parseInt(document.getElementById('capacity').value, 10)
       };
-      
+
       google.script.run
-        .withSuccessHandler(function(res) {
+        .withSuccessHandler(function (res) {
           msg.textContent = `完了しました！新しい練習ID: ${res.newId}`;
           msg.className = 'msg-success';
           msg.style.display = 'block';
@@ -167,7 +344,7 @@
           btn.disabled = false;
           btn.textContent = '追加する';
         })
-        .withFailureHandler(function(error) {
+        .withFailureHandler(function (error) {
           msg.textContent = `エラー: ${error.message}`;
           msg.className = 'msg-error';
           msg.style.display = 'block';
@@ -178,4 +355,5 @@
     });
   </script>
 </body>
+
 </html>

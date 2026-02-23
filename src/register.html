@@ -410,6 +410,13 @@
         <h1>練習参加登録</h1>
         <p class="subtitle">参加する練習日程を選択してください（複数選択可）</p>
       </header>
+      
+      <div style="margin-bottom: 16px; display: flex; justify-content: flex-end;">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+          <input type="checkbox" id="showPastEvents" style="width: 16px; height: 16px; accent-color: var(--primary);">
+          過去の練習を表示する
+        </label>
+      </div>
 
       <div id="loader" class="loader">
         <div class="spinner"></div>
@@ -434,27 +441,27 @@
           <h2 style="font-size: 1.25rem">登録者の情報</h2>
         </header>
         <form id="userForm">
-          <div class="form-group">
-            <label for="userName">氏名 <span style="color: red">*</span></label>
-            <input
-              type="text"
-              id="userName"
-              class="form-control"
-              required
-              placeholder="例: かるた 太郎"
-            />
-          </div>
-          <div class="form-group">
-            <label for="userRuby"
-              >フリガナ <span style="color: red">*</span></label
-            >
-            <input
-              type="text"
-              id="userRuby"
-              class="form-control"
-              required
-              placeholder="例: カルタ タロウ"
-            />
+          <div class="form-group" style="display: flex; gap: 16px; margin-bottom: 20px;">
+            <div style="flex: 1;">
+              <label for="userLastName">苗字 <span style="color: red">*</span></label>
+              <input
+                type="text"
+                id="userLastName"
+                class="form-control"
+                required
+                placeholder="例: 競技"
+              />
+            </div>
+            <div style="flex: 1;">
+              <label for="userFirstName">名前 <span style="color: red">*</span></label>
+              <input
+                type="text"
+                id="userFirstName"
+                class="form-control"
+                required
+                placeholder="例: 花子"
+              />
+            </div>
           </div>
           <div class="form-group">
             <label for="userGrade"
@@ -462,12 +469,15 @@
             >
             <select id="userGrade" class="form-control" required>
               <option value="" disabled selected>選択してください</option>
-              <option value="A級">A級 (4段以上)</option>
-              <option value="B級">B級 (3段)</option>
-              <option value="C級">C級 (2段)</option>
-              <option value="D級">D級 (初段)</option>
-              <option value="E級">E級 (無段)</option>
-              <option value="初心者">初心者</option>
+              <option value="A級">A級</option>
+              <option value="B級">B級</option>
+              <option value="C級">C級</option>
+              <option value="D級">D級</option>
+              <option value="E級">E級</option>
+              <option value="F級">F級</option>
+              <option value="G級">G級</option>
+              <option value="基本">基本</option>
+              <option value="入門">入門</option>
             </select>
           </div>
 
@@ -513,7 +523,17 @@
         btnSubmit: document.getElementById("btnSubmit"),
         step1: document.getElementById("step1"),
         successScreen: document.getElementById("successScreen"),
+        showPastEvents: document.getElementById("showPastEvents"),
       };
+
+      // デフォルトは過去を非表示
+      let showPast = false;
+      els.showPastEvents.addEventListener('change', (e) => {
+        showPast = e.target.checked;
+        if (state.practices.length > 0) {
+          renderFilteredPractices();
+        }
+      });
 
       // 初期化：データ取得
       window.onload = () => {
@@ -525,38 +545,50 @@
               {
                 id: "P1",
                 date: "2024/05/11",
-                time: "13:00-17:00",
+                startTime: "13:00",
+                endTime: "17:00",
                 location: "第一公民館",
                 target: "全級",
                 capacity: 20,
+                status: "過去",
                 registeredCount: 5,
               },
               {
                 id: "P2",
-                date: "2024/05/12",
-                time: "09:00-17:00",
+                date: "2026/02/25",
+                startTime: "09:00",
+                endTime: "17:00",
                 location: "第二公民館",
                 target: "A・B級",
                 capacity: 10,
+                status: "受付中",
                 registeredCount: 10,
               },
               {
                 id: "P3",
-                date: "2024/05/18",
-                time: "13:00-17:00",
+                date: "2026/02/28",
+                startTime: "13:00",
+                endTime: "17:00",
                 location: "第一公民館",
                 target: "C・D級",
                 capacity: 15,
+                status: "受付中",
                 registeredCount: 14,
               },
             ];
-            renderPractices(mockData);
+            state.practices = mockData;
+            renderFilteredPractices();
+            els.loader.style.display = "none";
           }, 500);
           return;
         }
 
         google.script.run
-          .withSuccessHandler(renderPractices)
+          .withSuccessHandler((practices) => {
+            state.practices = practices;
+            renderFilteredPractices();
+            els.loader.style.display = "none";
+          })
           .withFailureHandler((err) =>
             alert("データ取得に失敗しました: " + err.message),
           )
@@ -564,36 +596,53 @@
       };
 
       /**
-       * 練習日程一覧をレンダリングする
-       * 意図: 取得したデータを元にDOMを生成し、イベントリスナーを付与する。
+       * 練習日程一覧をフィルタリングしてレンダリングする
        */
-      function renderPractices(practices) {
-        state.practices = practices;
-        els.loader.style.display = "none";
+      function renderFilteredPractices() {
         els.practiceList.innerHTML = "";
+        
+        // フィルタリング: 今日より前（過去）のものは、showPastオプションOFFなら除外
+        const now = new Date();
+        now.setHours(0,0,0,0); // 今日の0時
+        
+        let displayPractices = state.practices.filter(p => {
+          if (showPast) return true;
+          // GASで計算された「過去」ステータスがある場合はそれで判定
+          if (p.status === "過去") return false;
+          
+          // バックアップ用に現在日付とも比較
+          const pDate = new Date(p.date);
+          return pDate >= now;
+        });
 
-        if (practices.length === 0) {
+        if (displayPractices.length === 0) {
           els.practiceList.innerHTML =
-            '<p style="text-align:center; color:#64748b;">現在受付中の練習はありません。</p>';
+            '<p style="text-align:center; color:#64748b;">現在表示できる練習はありません。</p>';
           return;
         }
 
-        practices.forEach((p) => {
-          const isFull = p.registeredCount >= p.capacity;
+        displayPractices.forEach((p) => {
+          // 定員チェック (スプレッドシートですでに満員ステータスの場合も考慮)
+          const isFull = p.registeredCount >= p.capacity || p.status === "満員";
+          const isPast = p.status === "過去";
+          
           const progressPercent = Math.min(
             100,
             Math.round((p.registeredCount / p.capacity) * 100),
           );
 
+          // 過去の場合は選択不可にする
+          const isDisabled = isFull || isPast;
+
           const card = document.createElement("div");
-          card.className = `card ${isFull ? "disabled" : ""}`;
+          card.className = `card ${isDisabled ? "disabled" : ""}`;
           card.dataset.id = p.id;
 
           card.innerHTML = `
         <div class="card-checkbox"></div>
         <div class="card-header">
           <div>
-            <div class="date-time">${p.date} ${p.time}</div>
+            <div class="date-time">${p.date} ${p.startTime} - ${p.endTime}</div>
             <div class="location">📍 ${p.location}</div>
           </div>
         </div>
@@ -625,7 +674,7 @@
         </div>
       `;
 
-          if (!isFull) {
+          if (!isDisabled) {
             card.addEventListener("click", () => toggleCard(p.id, card));
           }
 
@@ -693,8 +742,8 @@
 
         const payload = {
           user: {
-            name: document.getElementById("userName").value,
-            ruby: document.getElementById("userRuby").value,
+            lastName: document.getElementById("userLastName").value,
+            firstName: document.getElementById("userFirstName").value,
             grade: document.getElementById("userGrade").value,
           },
           selections: Object.keys(state.selections).map((id) => ({

@@ -7,7 +7,13 @@ Google Apps Script (GAS)をバックエンドとして利用した、練習参�
 - **練習一覧表示**: 開催中の練習一覧と参加状況（残枠）を確認できます。
 - **参加登録**: 複数日程の練習へ同時に参加登録が可能です（氏名・級・鍵当番希望なども送信）。
 - **キャンセル**: 自分の登録情報を検索してキャンセルできます。
-- **参加者一覧表示**: 練習ごとの参加者リストを確認できます。
+## ドキュメント
+システムの処理フロー図は `docs/` ディレクトリにまとめてあります。
+- [1. セットアップフロー (Setup Flow)](./docs/flow_setup.md)
+- [2. 練習枠・会場登録フロー (Practice Registration Flow)](./docs/flow_register_practice.md)
+- [3. 参加登録フロー (Participation Flow)](./docs/flow_participate.md)
+- [4. キャンセルフロー (Cancellation Flow)](./docs/flow_cancel.md)
+- [5. 記録・参加者閲覧フロー (View Records Flow)](./docs/flow_view_records.md)
 
 ## 技術スタック
 - **フロントエンド**: HTML, ローカルVanilla JS, [Materialize CSS](https://materializecss.com/) (CDN)

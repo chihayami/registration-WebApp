@@ -32,9 +32,11 @@ function setupSpreadsheet() { return GAS_APP.setupSpreadsheet(); }
 function getActivePractices() { return GAS_APP.getActivePractices(); }
 function submitRegistration(payload) { return GAS_APP.submitRegistration(payload); }
 function addPractice(payload) { return GAS_APP.addPractice(payload); }
-function getUserRegistrations(name, ruby) { return GAS_APP.getUserRegistrations(name, ruby); }
+function getUserRegistrations(lastName, firstName) { return GAS_APP.getUserRegistrations(lastName, firstName); }
 function cancelRegistration(rowIndex) { return GAS_APP.cancelRegistration(rowIndex); }
 function getPracticeResults() { return GAS_APP.getPracticeResults(); }
+function getVenues() { return GAS_APP.getVenues(); }
+function saveVenues(venueNames) { return GAS_APP.saveVenues(venueNames); }
 `;
     fs.writeFileSync(jsPath, jsContent);
     console.log('✅ Bundled Code.ts -> dist/Code.js');

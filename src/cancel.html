@@ -1,18 +1,21 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>キャンセル - 練習参加登録システム</title>
   <style>
     :root {
-      --primary: #EF4444; /* red for cancel */
+      --primary: #EF4444;
+      /* red for cancel */
       --primary-hover: #DC2626;
       --bg: #F3F4F6;
       --surface: #FFFFFF;
       --text: #1F2937;
       --border: #D1D5DB;
     }
+
     body {
       margin: 0;
       padding: 0;
@@ -20,6 +23,7 @@
       font-family: 'Helvetica Neue', Arial, sans-serif;
       color: var(--text);
     }
+
     .header {
       background-color: var(--primary);
       color: white;
@@ -28,36 +32,43 @@
       align-items: center;
       gap: 16px;
     }
+
     .header a {
       color: white;
       text-decoration: none;
       font-weight: bold;
       font-size: 1.2rem;
     }
+
     .container {
       max-width: 600px;
       margin: 24px auto;
       padding: 0 16px;
     }
+
     .card {
       background: var(--surface);
       border-radius: 12px;
       padding: 24px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       margin-bottom: 24px;
     }
+
     h2 {
       margin-top: 0;
       color: var(--text);
     }
+
     .form-group {
       margin-bottom: 16px;
     }
+
     label {
       display: block;
       font-weight: bold;
       margin-bottom: 8px;
     }
+
     input[type="text"] {
       width: 100%;
       padding: 10px;
@@ -66,6 +77,7 @@
       box-sizing: border-box;
       font-size: 1rem;
     }
+
     button {
       background-color: var(--primary);
       color: white;
@@ -78,13 +90,16 @@
       width: 100%;
       transition: background-color 0.2s;
     }
+
     button:hover {
       background-color: var(--primary-hover);
     }
+
     button:disabled {
       background-color: #9CA3AF;
       cursor: not-allowed;
     }
+
     .practice-item {
       padding: 16px;
       border: 1px solid var(--border);
@@ -94,16 +109,26 @@
       justify-content: space-between;
       align-items: center;
     }
+
     #message {
       margin-top: 16px;
       padding: 12px;
       border-radius: 6px;
       display: none;
     }
-    .msg-success { background-color: #D1FAE5; color: #065F46; }
-    .msg-error { background-color: #FEE2E2; color: #991B1B; }
+
+    .msg-success {
+      background-color: #D1FAE5;
+      color: #065F46;
+    }
+
+    .msg-error {
+      background-color: #FEE2E2;
+      color: #991B1B;
+    }
   </style>
 </head>
+
 <body>
   <div class="header">
     <a href="<?= SCRIPT_URL ?>?page=index" target="_top">← ホーム</a>
@@ -116,12 +141,12 @@
       <p>キャンセルしたい方の名前を入力して検索してください。</p>
       <form id="searchForm">
         <div class="form-group">
-          <label>名前（漢字等）</label>
-          <input type="text" id="searchName" required placeholder="かるた 太郎">
+          <label>苗字</label>
+          <input type="text" id="searchLastName" required placeholder="かるた">
         </div>
         <div class="form-group">
-          <label>フリガナ</label>
-          <input type="text" id="searchRuby" required placeholder="カルタ タロウ">
+          <label>名前</label>
+          <input type="text" id="searchFirstName" required placeholder="太郎">
         </div>
         <button type="submit" id="searchBtn">検索する</button>
       </form>
@@ -131,46 +156,46 @@
       <h2>キャンセル対象の選択</h2>
       <div id="registrationList"></div>
     </div>
-    
+
     <div id="message"></div>
   </div>
 
   <script>
-    document.getElementById('searchForm').addEventListener('submit', function(e) {
+    document.getElementById('searchForm').addEventListener('submit', function (e) {
       e.preventDefault();
       const btn = document.getElementById('searchBtn');
-      const name = document.getElementById('searchName').value.trim();
-      const ruby = document.getElementById('searchRuby').value.trim();
-      
+      const lastName = document.getElementById('searchLastName').value.trim();
+      const firstName = document.getElementById('searchFirstName').value.trim();
+
       btn.disabled = true;
       btn.textContent = '検索中...';
-      
+
       google.script.run
-        .withSuccessHandler(function(data) {
+        .withSuccessHandler(function (data) {
           btn.disabled = false;
           btn.textContent = '検索する';
           showRegistrations(data);
         })
-        .withFailureHandler(function(error) {
+        .withFailureHandler(function (error) {
           btn.disabled = false;
           btn.textContent = '検索する';
           showMessage(`エラー: ${error.message}`, false);
         })
-        .getUserRegistrations(name, ruby);
+        .getUserRegistrations(lastName, firstName);
     });
 
     function showRegistrations(data) {
       const list = document.getElementById('registrationList');
       const section = document.getElementById('resultsSection');
       list.innerHTML = '';
-      
+
       if (!data || data.length === 0) {
         showMessage('有効な参加登録が見つかりませんでした。', false);
         section.style.display = 'none';
         return;
       }
-      
-      data.forEach(function(reg) {
+
+      data.forEach(function (reg) {
         const div = document.createElement('div');
         div.className = 'practice-item';
         div.innerHTML = `
@@ -185,19 +210,19 @@
       section.style.display = 'block';
     }
 
-    window.doCancel = function(rowIndex) {
+    window.doCancel = function (rowIndex) {
       if (!confirm('本当にこの練習への参加をキャンセルしますか？')) return;
-      
+
       document.getElementById('resultsSection').style.display = 'none';
       showMessage('キャンセル処理中...', true);
-      
+
       google.script.run
-        .withSuccessHandler(function() {
+        .withSuccessHandler(function () {
           showMessage('キャンセルが完了しました。', true);
           // Re-search to refresh
           document.getElementById('searchForm').requestSubmit();
         })
-        .withFailureHandler(function(error) {
+        .withFailureHandler(function (error) {
           showMessage(`エラー: ${error.message}`, false);
           document.getElementById('resultsSection').style.display = 'block';
         })
@@ -212,4 +237,5 @@
     }
   </script>
 </body>
+
 </html>
