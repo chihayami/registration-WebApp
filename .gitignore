@@ -1,0 +1,20 @@
+# Node.js dependencies
+node_modules/
+npm-debug.log
+
+# Build output
+dist/
+
+# Clasp
+.clasp.json
+
+# Environment variables
+.env
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Temp / Local testing output
+*.out

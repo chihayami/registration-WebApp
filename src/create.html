@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>練習設定の追加 - 練習参加登録システム</title>
+  <style>
+    :root {
+      --primary: #4F46E5;
+      --primary-hover: #4338CA;
+      --bg: #F3F4F6;
+      --surface: #FFFFFF;
+      --text: #1F2937;
+      --border: #D1D5DB;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      color: var(--text);
+    }
+    .header {
+      background-color: var(--primary);
+      color: white;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .header a {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 1.2rem;
+    }
+    .container {
+      max-width: 600px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    h2 {
+      margin-top: 0;
+      color: var(--primary);
+    }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+    input[type="text"],
+    input[type="date"],
+    input[type="number"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-size: 1rem;
+    }
+    button {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      transition: background-color 0.2s;
+    }
+    button:hover {
+      background-color: var(--primary-hover);
+    }
+    button:disabled {
+      background-color: #9CA3AF;
+      cursor: not-allowed;
+    }
+    #message {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 6px;
+      display: none;
+    }
+    .msg-success {
+      background-color: #D1FAE5;
+      color: #065F46;
+    }
+    .msg-error {
+      background-color: #FEE2E2;
+      color: #991B1B;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <a href="<?= SCRIPT_URL ?>?page=index" target="_top">← ホーム</a>
+    <span>練習設定の追加</span>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <h2>新規練習を登録</h2>
+      <form id="createForm">
+        <div class="form-group">
+          <label>日付 (YYYY-MM-DD)</label>
+          <input type="date" id="date" required>
+        </div>
+        <div class="form-group">
+          <label>時間帯 (例: 13:00 - 17:00)</label>
+          <input type="text" id="time" required placeholder="13:00 - 17:00">
+        </div>
+        <div class="form-group">
+          <label>場所 (例: 第一公民館)</label>
+          <input type="text" id="location" required placeholder="第一公民館">
+        </div>
+        <div class="form-group">
+          <label>対象級 (例: 全級 / D・E級)</label>
+          <input type="text" id="target" required placeholder="全級">
+        </div>
+        <div class="form-group">
+          <label>定員 (人)</label>
+          <input type="number" id="capacity" required min="1" placeholder="20">
+        </div>
+        
+        <button type="submit" id="submitBtn">追加する</button>
+      </form>
+      <div id="message"></div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('createForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const btn = document.getElementById('submitBtn');
+      const msg = document.getElementById('message');
+      
+      btn.disabled = true;
+      btn.textContent = '送信中...';
+      msg.style.display = 'none';
+      
+      const payload = {
+        date: document.getElementById('date').value,
+        time: document.getElementById('time').value,
+        location: document.getElementById('location').value,
+        target: document.getElementById('target').value,
+        capacity: parseInt(document.getElementById('capacity').value, 10)
+      };
+      
+      google.script.run
+        .withSuccessHandler(function(res) {
+          msg.textContent = `完了しました！新しい練習ID: ${res.newId}`;
+          msg.className = 'msg-success';
+          msg.style.display = 'block';
+          document.getElementById('createForm').reset();
+          btn.disabled = false;
+          btn.textContent = '追加する';
+        })
+        .withFailureHandler(function(error) {
+          msg.textContent = `エラー: ${error.message}`;
+          msg.className = 'msg-error';
+          msg.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = '追加する';
+        })
+        .addPractice(payload);
+    });
+  </script>
+</body>
+</html>
