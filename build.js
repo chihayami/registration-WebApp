@@ -56,7 +56,7 @@ const publicFiles = [];
 
 // Dynamically find and include all HTML & JS files from src
 fs.readdirSync(srcDir).forEach((file) => {
-  if (file.endsWith('.html') || file.endsWith('.js')) {
+  if (file.endsWith('.html') || file.endsWith('.js') || file.endsWith('.css')) {
     publicFiles.push({ src: path.join(srcDir, file), dest: file });
   }
 });

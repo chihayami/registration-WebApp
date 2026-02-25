@@ -7,6 +7,5 @@
  */
 
 export const config = {
-  GAS_API_URL: 'https://script.google.com/macros/s/AKfycbz6eGz2L7-mSYhWUau48rv2of1PHEMn-MlsH-EtFH5Cxxb96_2_5Ka-IPL2cMbPKmKYYQ/exec',
-  USE_MOCK: false
+  GAS_API_URL: 'https://script.google.com/macros/s/AKfycbz6eGz2L7-mSYhWUau48rv2of1PHEMn-MlsH-EtFH5Cxxb96_2_5Ka-IPL2cMbPKmKYYQ/exec'
 };
