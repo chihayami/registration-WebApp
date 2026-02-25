@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start": "node local-server.js",
+    "start": "npx http-server dist/public",
     "test": "jest",
     "build": "npm run test && node build.js",
     "push": "npm run build && clasp push",

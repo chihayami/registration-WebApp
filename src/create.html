@@ -121,7 +121,7 @@
 
 <body>
   <div class="header">
-    <a href="<?= SCRIPT_URL ?>?page=index" target="_top">← ホーム</a>
+    <a href="./index.html" target="_top">← ホーム</a>
     <span>練習設定の追加</span>
   </div>
 
@@ -179,20 +179,14 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { api } from './api_client.js';
+
     let currentVenues = [];
 
     // 初期化ロード：会場リストの取得
     window.onload = function () {
-      if (typeof google === "undefined") {
-        // Mock
-        setTimeout(() => {
-          renderVenues([{ name: "第一公民館" }, { name: "第二集会所" }]);
-        }, 500);
-        return;
-      }
-
-      google.script.run
+      api()
         .withSuccessHandler(renderVenues)
         .withFailureHandler(err => alert("会場リストの取得に失敗しました: " + err.message))
         .getVenues();
@@ -278,20 +272,7 @@
         .map(input => input.value.trim())
         .filter(val => val.length > 0);
 
-      if (typeof google === "undefined") {
-        setTimeout(() => {
-          msg.textContent = `保存しました！`;
-          msg.className = 'msg-success';
-          msg.style.display = 'block';
-          btn.disabled = false;
-          btn.textContent = '会場マスターを保存';
-          currentVenues = newVenues;
-          updateLocationSelect();
-        }, 500);
-        return;
-      }
-
-      google.script.run
+      api()
         .withSuccessHandler(() => {
           msg.textContent = `保存しました！`;
           msg.className = 'msg-success';
@@ -335,9 +316,9 @@
         capacity: parseInt(document.getElementById('capacity').value, 10)
       };
 
-      google.script.run
+      api()
         .withSuccessHandler(function (res) {
-          msg.textContent = `完了しました！新しい練習ID: ${res.newId}`;
+          msg.textContent = `完了しました！新しい練習ID: ${res.newId || '発番済'}`;
           msg.className = 'msg-success';
           msg.style.display = 'block';
           document.getElementById('createForm').reset();

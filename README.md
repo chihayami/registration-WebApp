@@ -1,27 +1,22 @@
 # 練習参加登録システム (Participation Practice System)
 
-Google Apps Script (GAS)をバックエンドとして利用した、練習参加の登録およびキャンセルができるWebアプリケーションです。
-フロントエンドはHTML/CSS/JS、バックエンドはTypeScriptで書かれており、esbuildでバンドルしてclaspを使ってデプロイします。
+本システムは、静的ホスティング（GitHub Pages / GitLab Pages等）で動作するフロントエンドと、Google Apps Script (GAS)をJSON APIとして利用するバックエンドを組み合わせた完全分離型のモダンな構成に移行しました。
+これにより、GAS特有の画面読み込み遅延がなくなり、高速な表示を実現しています。
 
 ## 機能
 - **練習一覧表示**: 開催中の練習一覧と参加状況（残枠）を確認できます。
 - **参加登録**: 複数日程の練習へ同時に参加登録が可能です（氏名・級・鍵当番希望なども送信）。
 - **キャンセル**: 自分の登録情報を検索してキャンセルできます。
-## ドキュメント
-システムの処理フロー図は `docs/` ディレクトリにまとめてあります。
-- [1. セットアップフロー (Setup Flow)](./docs/flow_setup.md)
-- [2. 練習枠・会場登録フロー (Practice Registration Flow)](./docs/flow_register_practice.md)
-- [3. 参加登録フロー (Participation Flow)](./docs/flow_participate.md)
-- [4. キャンセルフロー (Cancellation Flow)](./docs/flow_cancel.md)
-- [5. 記録・参加者閲覧フロー (View Records Flow)](./docs/flow_view_records.md)
+- **会場・練習日程の管理**: 練習枠の追加、会場マスターの編集が行えます。
 
 ## 技術スタック
-- **フロントエンド**: HTML, ローカルVanilla JS, [Materialize CSS](https://materializecss.com/) (CDN)
-- **バックエンド**: TypeScript, Google Apps Script (GAS)
+- **フロントエンド**: HTML, ローカルVanilla JS (Vercel, GitHub Pages 等でホスト可能)
+- **バックエンド**: TypeScript, Google Apps Script (GAS) を JSON API として利用
+- **通信層**: Fetch API (`src/api_client.js`)
 - **ビルド・デプロイ**: Node.js, esbuild, clasp
 - **テスト**: Jest, ts-jest
 
-## 開発環境のセットアップ
+## 開発環境とデプロイの手順
 
 ### 1. リポジトリのクローンとパッケージインストール
 ```bash
@@ -30,31 +25,38 @@ cd participation-practice
 npm install
 ```
 
-### 2. Google Apps Script の設定 (clasp)
+### 2. GAS バックエンドの設定とデプロイ
 あらかじめ [Google Apps Script API](https://script.google.com/home/usersettings) を有効にしておき、claspにログインします。
 ```bash
 npx clasp login
 ```
 
-ルートディレクトリにある `.clasp.json` をご自身のGASプロジェクトIDに合わせて設定してください。
-または、新しくプロジェクトを作成します。
+ルートディレクトリにある `.clasp.json` をご自身のGASプロジェクトIDに合わせて設定し、デプロイコマンドを実行します。
 ```bash
-npm run create
-```
-
-### 3. デプロイの実行
-ソースコード（TypeScriptやHTMLファイル）をビルドして、GAS環境へデプロイします。
-```bash
+# GASへバックエンドコード (dist/gas) をビルド＆デプロイ
 npm run deploy
 ```
-※ `deploy` コマンドは、`npm run test` -> `node build.js` -> `clasp push` -> `clasp deploy` を一括して実行します。
+デプロイ完了後、GAS上で「Webアプリとして導入（全員がアクセス可能）」を行ってください。
+※初回は `setupSpreadsheet()` 関数を実行してシート構造を作成します。
 
-### 4. スプレッドシートの初期設定（Webアプリの初回起動時）
-デプロイしたWebアプリ（`Code.ts`の`setupSpreadsheet`）を実行して、スプレッドシート側に「設定」シートと「登録データ」シートを生成してください。
+### 3. フロントエンドの設定 (APIエンドポイントの接続)
+GASから発行された Web App の URL をコピーし、`src/config.js` に貼り付けます。
+```javascript
+export const config = {
+  GAS_API_URL: 'https://script.google.com/macros/s/XXXXX/exec'
+};
+```
+
+### 4. フロントエンドのビルドとホスティング
+```bash
+npm run build
+```
+実行すると `dist/public/` フォルダ内にフロントエンド用の静的ファイルが出力されます。
+この `dist/public/` ディレクトリの中身を GitHub Pages, GitLab Pages, Vercel 等にデプロイして公開してください。
 
 ## スクリプト一覧 (package.json)
-- `npm run start` : ローカルのExpressサーバーを立ち上げてUIの動作確認をします。（GAS特有のAPIはモック化されます）
+- `npm run start` : `dist/public/` フォルダをローカルサーバー (`http-server`) で起動し、動作確認を行います。
+  - **ローカルテスト(モックモード)について**: `src/config.js` の `GAS_API_URL` が未設定(`YOUR_GAS_WEB_APP_URL_HERE`のまま)の場合は、自動的にモックデータを使用して画面遷移やフォーム動作のテストが可能です。実際にGASのデータを使用したい場合は、一時的に`config.js`に本物のURLを設定して起動してください。
 - `npm test` : Jestによるユニットテストを実行します。
-- `npm run build` : `.ts`ファイルを1つの`Code.js`にバンドルし、必要なHTMLを`dist`ディレクトリにまとめます。
-- `npm run push` : clasp を使ってビルド結果（`dist`）をGASへプッシュします。
-- `npm run deploy` : バージョンを作成しWebアプリとしてデプロイします。
+- `npm run build` : `.ts`ファイルをGAS用の`dist/gas/Code.js`にバンドルし、フロントエンド用ファイルを`dist/public/`へ出力します。
+- `npm run deploy` : GASへ設定ファイルとバックエンドコードをプッシュし、デプロイします。

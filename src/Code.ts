@@ -3,37 +3,89 @@
  * 意図: Webアプリとして公開し、スプレッドシートへの安全な書き込み（排他制御・定員チェック）を行う。
  */
 
-import { SETTINGS_SHEET_NAME, DATA_SHEET_NAME, VENUE_SHEET_NAME } from './constants';
+import { SETTINGS_SHEET_NAME, DATA_SHEET_NAME, VENUE_SHEET_NAME, PAST_SUMMARY_SHEET_NAME, PAST_DATA_SHEET_NAME } from './constants';
 import { getSpreadsheet } from './utils/spreadsheet';
 
 // 各種API関数のエクスポート。これらは build.js を経由してグローバル関数として公開されます。
 export { getActivePractices, addPractice } from './api/practice';
 export { submitRegistration, getUserRegistrations, cancelRegistration, getPracticeResults } from './api/registration';
 export { getVenues, saveVenues } from './api/venue';
+export { archivePastPractices, getPastPracticeResults } from './api/archive';
+
+// 自身のファイル内でも利用するため、importも行います
+import { getActivePractices as _getActivePractices, addPractice as _addPractice } from './api/practice';
+import { submitRegistration as _submitRegistration, getUserRegistrations as _getUserRegistrations, cancelRegistration as _cancelRegistration, getPracticeResults as _getPracticeResults } from './api/registration';
+import { getVenues as _getVenues, saveVenues as _saveVenues } from './api/venue';
+import { archivePastPractices as _archivePastPractices, getPastPracticeResults as _getPastPracticeResults } from './api/archive';
 
 /**
- * Webアプリへアクセスした際のエントリーポイント
+ * APIの共通レスポンス作成関数
  */
-export function doGet(e: GoogleAppsScript.Events.DoGet): GoogleAppsScript.HTML.HtmlOutput {
-  const page = e.parameter.page || 'index';
+function createJsonResponse(data: any): GoogleAppsScript.Content.TextOutput {
+  const out = ContentService.createTextOutput(JSON.stringify(data));
+  out.setMimeType(ContentService.MimeType.JSON);
+  return out;
+}
+
+/**
+ * GET リクエストのエンドポイント (データ取得)
+ */
+export function doGet(e: GoogleAppsScript.Events.DoGet): GoogleAppsScript.Content.TextOutput {
+  const action = e.parameter.action;
+
   try {
-    const template = HtmlService.createTemplateFromFile(page);
-    const scriptUrl = ScriptApp.getService().getUrl();
-    template.SCRIPT_URL = scriptUrl;
-    return template
-      .evaluate()
-      .setTitle('練習参加登録システム')
-      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
-  } catch (error) {
-    // 存在しないページが指定された場合は index にフォールバックする
-    const fallbackTemplate = HtmlService.createTemplateFromFile('index');
-    fallbackTemplate.SCRIPT_URL = ScriptApp.getService().getUrl();
-    return fallbackTemplate
-      .evaluate()
-      .setTitle('練習参加登録システム')
-      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    switch (action) {
+      case 'getActivePractices':
+        return createJsonResponse({ success: true, data: _getActivePractices() });
+      case 'getPracticeResults':
+        return createJsonResponse({ success: true, data: _getPracticeResults() });
+      case 'getPastPracticeResults':
+        return createJsonResponse({ success: true, data: _getPastPracticeResults() });
+      case 'getVenues':
+        return createJsonResponse({ success: true, data: _getVenues() });
+      case 'getUserRegistrations':
+        return createJsonResponse({
+          success: true,
+          data: _getUserRegistrations(e.parameter.lastName || '', e.parameter.firstName || '')
+        });
+      default:
+        return createJsonResponse({ success: false, error: 'Unknown action' });
+    }
+  } catch (error: any) {
+    return createJsonResponse({ success: false, error: error.message });
+  }
+}
+
+/**
+ * POST リクエストのエンドポイント (データ書き込み)
+ * CORS制約を回避するため、リクエストは text/plain で payload パラメータ等に詰めてもらう前提
+ */
+export function doPost(e: GoogleAppsScript.Events.DoPost): GoogleAppsScript.Content.TextOutput {
+  try {
+    // text/plain で送られてきた JSON 文字列をパースする
+    const postData = JSON.parse(e.postData.contents);
+    const action = postData.action;
+
+    switch (action) {
+      case 'submitRegistration':
+        _submitRegistration(postData.payload);
+        return createJsonResponse({ success: true });
+      case 'addPractice':
+        _addPractice(postData.payload);
+        return createJsonResponse({ success: true });
+      case 'cancelRegistration':
+        _cancelRegistration(postData.payload); // rowIndex
+        return createJsonResponse({ success: true });
+      case 'saveVenues':
+        _saveVenues(postData.payload); // venueNames array
+        return createJsonResponse({ success: true });
+      case 'archivePastPractices':
+        return createJsonResponse(_archivePastPractices());
+      default:
+        return createJsonResponse({ success: false, error: 'Unknown action' });
+    }
+  } catch (error: any) {
+    return createJsonResponse({ success: false, error: error.message });
   }
 }
 
@@ -84,7 +136,26 @@ export function setupSpreadsheet(): void {
   venueSheet.getRange('A1:A1').setValues([['会場名']]);
   venueSheet.getRange('A2:A3').setValues([['第一公民館'], ['第二集会所']]);
 
+  // 過去ログ用シートの作成
+  let pastSummarySheet = spreadsheet.getSheetByName(PAST_SUMMARY_SHEET_NAME);
+  if (!pastSummarySheet) {
+    pastSummarySheet = spreadsheet.insertSheet(PAST_SUMMARY_SHEET_NAME);
+    pastSummarySheet.getRange('A1:I1').setValues([
+      ['ID', '日付', '開始時刻', '終了時刻', '場所', '対象級', '定員', '参加者数', 'アーカイブ日時']
+    ]);
+  }
+
+  let pastDataSheet = spreadsheet.getSheetByName(PAST_DATA_SHEET_NAME);
+  if (!pastDataSheet) {
+    pastDataSheet = spreadsheet.insertSheet(PAST_DATA_SHEET_NAME);
+    pastDataSheet.getRange('A1:I1').setValues([
+      ['タイムスタンプ', '苗字', '名前', '級・段位', '練習ID', '鍵当番', 'みまもり', 'キャンセル', 'アーカイブ日時']
+    ]);
+  }
+
   settingsSheet.setFrozenRows(1);
   dataSheet.setFrozenRows(1);
   venueSheet.setFrozenRows(1);
+  pastSummarySheet.setFrozenRows(1);
+  pastDataSheet.setFrozenRows(1);
 }

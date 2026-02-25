@@ -1,644 +1,609 @@
 <!doctype html>
 <html lang="ja">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>練習参加登録</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap"
-      rel="stylesheet"
-    />
-    <style>
-      :root {
-        --primary: #4f46e5;
-        --primary-hover: #4338ca;
-        --bg: #f8fafc;
-        --surface: #ffffff;
-        --text-main: #0f172a;
-        --text-muted: #64748b;
-        --border: #e2e8f0;
-        --success: #10b981;
-        --danger: #ef4444;
-        --radius: 12px;
-        --shadow:
-          0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-        --font-family: "Noto Sans JP", sans-serif;
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>練習参加登録</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --danger: #ef4444;
+      --radius: 12px;
+      --shadow:
+        0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --font-family: "Noto Sans JP", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 100px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      margin-bottom: 30px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    p.subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .loader {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 200px;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Cards */
+    .practice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card:hover {
+      box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+      transform: translateY(-2px);
+    }
+
+    .card.selected {
+      border-color: var(--primary);
+      background-color: #f5f3ff;
+    }
+
+    .card.disabled {
+      opacity: 0.6;
+      pointer-events: none;
+      filter: grayscale(1);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .date-time {
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .location {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badges {
+      display: flex;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 9999px;
+      background: #e0e7ff;
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    /* Progress bar */
+    .capacity-container {
+      margin-top: 12px;
+    }
+
+    .capacity-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.3s ease;
+    }
+
+    .progress-fill.full {
+      background: var(--danger);
+    }
+
+    /* Sub options */
+    .sub-options {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border);
+      display: none;
+      animation: slideDown 0.3s ease;
+    }
+
+    .card.selected .sub-options {
+      display: block;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
       }
 
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-      body {
-        font-family: var(--font-family);
-        background-color: var(--bg);
-        color: var(--text-main);
-        line-height: 1.6;
-        -webkit-font-smoothing: antialiased;
-        padding-bottom: 100px;
-      }
-
-      .container {
-        max-width: 600px;
-        margin: 0 auto;
-        padding: 20px;
-      }
-
-      header {
-        margin-bottom: 30px;
-        text-align: center;
-      }
-      h1 {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: var(--primary);
-      }
-      p.subtitle {
-        font-size: 0.9rem;
-        color: var(--text-muted);
-      }
-
-      .loader {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 200px;
-      }
-      .spinner {
-        width: 40px;
-        height: 40px;
-        border: 4px solid var(--border);
-        border-top-color: var(--primary);
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-      }
-      @keyframes spin {
-        100% {
-          transform: rotate(360deg);
-        }
-      }
-
-      /* Cards */
-      .practice-list {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-      .card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 16px;
-        box-shadow: var(--shadow);
-        transition: all 0.3s ease;
-        cursor: pointer;
-        position: relative;
-        overflow: hidden;
-      }
-      .card:hover {
-        box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-        transform: translateY(-2px);
-      }
-      .card.selected {
-        border-color: var(--primary);
-        background-color: #f5f3ff;
-      }
-      .card.disabled {
-        opacity: 0.6;
-        pointer-events: none;
-        filter: grayscale(1);
-      }
-
-      .card-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        margin-bottom: 12px;
-      }
-      .date-time {
-        font-weight: 700;
-        font-size: 1.1rem;
-      }
-      .location {
-        font-size: 0.85rem;
-        color: var(--text-muted);
-        display: flex;
-        align-items: center;
-        gap: 4px;
-      }
-
-      .badges {
-        display: flex;
-        gap: 8px;
-      }
-      .badge {
-        font-size: 0.75rem;
-        padding: 4px 8px;
-        border-radius: 9999px;
-        background: #e0e7ff;
-        color: var(--primary);
-        font-weight: 500;
-      }
-
-      /* Progress bar */
-      .capacity-container {
-        margin-top: 12px;
-      }
-      .capacity-label {
-        font-size: 0.8rem;
-        color: var(--text-muted);
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 4px;
-      }
-      .progress-bar {
-        height: 6px;
-        background: var(--border);
-        border-radius: 3px;
-        overflow: hidden;
-      }
-      .progress-fill {
-        height: 100%;
-        background: var(--primary);
-        transition: width 0.3s ease;
-      }
-      .progress-fill.full {
-        background: var(--danger);
-      }
-
-      /* Sub options */
-      .sub-options {
-        margin-top: 16px;
-        padding-top: 16px;
-        border-top: 1px dashed var(--border);
-        display: none;
-        animation: slideDown 0.3s ease;
-      }
-      .card.selected .sub-options {
-        display: block;
-      }
-      @keyframes slideDown {
-        from {
-          opacity: 0;
-          transform: translateY(-10px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      .checkbox-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 8px;
-      }
-      .checkbox-item input[type="checkbox"] {
-        width: 18px;
-        height: 18px;
-        accent-color: var(--primary);
-        cursor: pointer;
-      }
-      .checkbox-item label {
-        font-size: 0.9rem;
-        cursor: pointer;
-        user-select: none;
-      }
-      .checkbox-desc {
-        font-size: 0.75rem;
-        color: var(--text-muted);
-        margin-left: 26px;
-        margin-top: -4px;
-      }
-
-      /* Floating Action Bar */
-      .fab-bar {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        background: rgba(255, 255, 255, 0.9);
-        backdrop-filter: blur(10px);
-        border-top: 1px solid var(--border);
-        padding: 16px;
-        display: flex;
-        justify-content: center;
-        transform: translateY(100%);
-        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        box-shadow: 0 -4px 6px -1px rgb(0 0 0 / 0.1);
-        z-index: 100;
-      }
-      .fab-bar.visible {
+      to {
+        opacity: 1;
         transform: translateY(0);
       }
-      .btn {
-        background: var(--primary);
-        color: white;
-        border: none;
-        border-radius: 9999px;
-        padding: 12px 24px;
-        font-size: 1rem;
-        font-weight: 700;
-        cursor: pointer;
-        box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.39);
-        transition: all 0.2s ease;
-        width: 100%;
-        max-width: 400px;
-      }
-      .btn:hover {
-        background: var(--primary-hover);
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
-      }
-      .btn:disabled {
-        background: var(--border);
-        color: var(--text-muted);
-        cursor: not-allowed;
-        transform: none;
-        box-shadow: none;
-      }
+    }
 
-      /* Modal / Step 2 */
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .checkbox-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .checkbox-item label {
+      font-size: 0.9rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-left: 26px;
+      margin-top: -4px;
+    }
+
+    /* Floating Action Bar */
+    .fab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 -4px 6px -1px rgb(0 0 0 / 0.1);
+      z-index: 100;
+    }
+
+    .fab-bar.visible {
+      transform: translateY(0);
+    }
+
+    .btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 9999px;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.39);
+      transition: all 0.2s ease;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+    }
+
+    .btn:disabled {
+      background: var(--border);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* Modal / Step 2 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      /* Bottom sheet style on mobile */
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 200;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-content {
+      background: var(--surface);
+      width: 100%;
+      max-width: 600px;
+      border-radius: 24px 24px 0 0;
+      padding: 32px 24px;
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+
+    @media (min-width: 640px) {
       .modal-overlay {
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.5);
-        backdrop-filter: blur(4px);
-        display: flex;
-        justify-content: center;
-        align-items: flex-end; /* Bottom sheet style on mobile */
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.3s ease;
-        z-index: 200;
+        align-items: center;
       }
-      .modal-overlay.active {
-        opacity: 1;
-        pointer-events: auto;
-      }
+
       .modal-content {
-        background: var(--surface);
-        width: 100%;
-        max-width: 600px;
-        border-radius: 24px 24px 0 0;
-        padding: 32px 24px;
-        transform: translateY(100%);
-        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        position: relative;
+        border-radius: 24px;
       }
-      @media (min-width: 640px) {
-        .modal-overlay {
-          align-items: center;
-        }
-        .modal-content {
-          border-radius: 24px;
-        }
-      }
-      .modal-overlay.active .modal-content {
-        transform: translateY(0);
-      }
+    }
 
-      .close-btn {
-        position: absolute;
-        top: 16px;
-        right: 16px;
-        background: transparent;
-        border: none;
-        font-size: 1.5rem;
-        cursor: pointer;
-        color: var(--text-muted);
-      }
+    .modal-overlay.active .modal-content {
+      transform: translateY(0);
+    }
 
-      .form-group {
-        margin-bottom: 20px;
-      }
-      .form-group label {
-        display: block;
-        margin-bottom: 4px;
-        font-weight: 500;
-        font-size: 0.9rem;
-      }
-      .form-control {
-        width: 100%;
-        padding: 12px 16px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        font-size: 1rem;
-        font-family: inherit;
-        transition: border-color 0.2s ease;
-      }
-      .form-control:focus {
-        outline: none;
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
-      }
+    .close-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: transparent;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
 
-      /* Success Screen */
-      .success-screen {
-        display: none;
-        text-align: center;
-        padding: 40px 20px;
-        animation: fadeIn 0.5s ease;
-      }
-      @keyframes fadeIn {
-        from {
-          opacity: 0;
-          transform: scale(0.95);
-        }
-        to {
-          opacity: 1;
-          transform: scale(1);
-        }
-      }
-      .success-icon {
-        width: 80px;
-        height: 80px;
-        background: #d1fae5;
-        color: var(--success);
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 40px;
-        margin: 0 auto 20px;
-      }
+    .form-group {
+      margin-bottom: 20px;
+    }
 
-      /* Selection Indicator */
-      .card-checkbox {
-        position: absolute;
-        top: 16px;
-        right: 16px;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        border: 2px solid var(--border);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.2s;
-      }
-      .card.selected .card-checkbox {
-        background: var(--primary);
-        border-color: var(--primary);
-      }
-      .card-checkbox::after {
-        content: "";
-        width: 6px;
-        height: 10px;
-        border: solid white;
-        border-width: 0 2px 2px 0;
-        transform: rotate(45deg);
+    .form-group label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 500;
+      font-size: 0.9rem;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      font-family: inherit;
+      transition: border-color 0.2s ease;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    /* Success Screen */
+    .success-screen {
+      display: none;
+      text-align: center;
+      padding: 40px 20px;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
         opacity: 0;
+        transform: scale(0.95);
       }
-      .card.selected .card-checkbox::after {
+
+      to {
         opacity: 1;
+        transform: scale(1);
       }
-    </style>
-  </head>
-  <body>
-    <div style="background-color: var(--primary); padding: 16px; margin-bottom: 24px; color: white; display: flex; align-items: center; gap: 16px;">
-      <a href="<?= SCRIPT_URL ?>?page=index" target="_top" style="color: white; text-decoration: none; font-weight: bold; font-size: 1.2rem;">← ホーム</a>
-      <span style="font-weight: bold; font-size: 1.2rem;">練習参加登録</span>
+    }
+
+    .success-icon {
+      width: 80px;
+      height: 80px;
+      background: #d1fae5;
+      color: var(--success);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      margin: 0 auto 20px;
+    }
+
+    /* Selection Indicator */
+    .card-checkbox {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .card.selected .card-checkbox {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .card-checkbox::after {
+      content: "";
+      width: 6px;
+      height: 10px;
+      border: solid white;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      opacity: 0;
+    }
+
+    .card.selected .card-checkbox::after {
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body>
+  <div style="background-color: var(--primary); padding: 16px; margin-bottom: 24px; color: white; display: flex; align-items: center; gap: 16px;">
+    <a href="./index.html" target="_top" style="color: white; text-decoration: none; font-weight: bold; font-size: 1.2rem;">← ホーム</a>
+    <span style="font-weight: bold; font-size: 1.2rem;">練習参加登録</span>
+  </div>
+
+  <div class="container" id="step1">
+    <header>
+      <h1>練習参加登録</h1>
+      <p class="subtitle">参加する練習日程を選択してください（複数選択可）</p>
+    </header>
+
+    <div id="loader" class="loader">
+      <div class="spinner"></div>
     </div>
 
-    <div class="container" id="step1">
-      <header>
-        <h1>練習参加登録</h1>
-        <p class="subtitle">参加する練習日程を選択してください（複数選択可）</p>
+    <div id="practiceList" class="practice-list">
+      <!-- Cards will be injected here -->
+    </div>
+  </div>
+
+  <div class="fab-bar" id="fabBar">
+    <button class="btn" id="btnNext">0件選択中 - 登録情報入力へ</button>
+  </div>
+
+  <!-- Step 2 Modal -->
+  <div class="modal-overlay" id="userModal">
+    <div class="modal-content">
+      <button class="close-btn" id="btnCloseModal" type="button">
+        &times;
+      </button>
+      <header style="margin-bottom: 24px">
+        <h2 style="font-size: 1.25rem">登録者の情報</h2>
       </header>
-      
-      <div style="margin-bottom: 16px; display: flex; justify-content: flex-end;">
-        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
-          <input type="checkbox" id="showPastEvents" style="width: 16px; height: 16px; accent-color: var(--primary);">
-          過去の練習を表示する
-        </label>
-      </div>
+      <form id="userForm">
+        <div class="form-group" style="display: flex; gap: 16px; margin-bottom: 20px;">
+          <div style="flex: 1;">
+            <label for="userLastName">苗字 <span style="color: red">*</span></label>
+            <input type="text" id="userLastName" class="form-control" required placeholder="例: 競技" />
+          </div>
+          <div style="flex: 1;">
+            <label for="userFirstName">名前 <span style="color: red">*</span></label>
+            <input type="text" id="userFirstName" class="form-control" required placeholder="例: 花子" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="userGrade">級・段位 <span style="color: red">*</span></label>
+          <select id="userGrade" class="form-control" required>
+            <option value="" disabled selected>選択してください</option>
+            <option value="A級">A級</option>
+            <option value="B級">B級</option>
+            <option value="C級">C級</option>
+            <option value="D級">D級</option>
+            <option value="E級">E級</option>
+            <option value="F級">F級</option>
+            <option value="G級">G級</option>
+            <option value="基本">基本</option>
+            <option value="入門">入門</option>
+          </select>
+        </div>
 
-      <div id="loader" class="loader">
-        <div class="spinner"></div>
-      </div>
-
-      <div id="practiceList" class="practice-list">
-        <!-- Cards will be injected here -->
-      </div>
-    </div>
-
-    <div class="fab-bar" id="fabBar">
-      <button class="btn" id="btnNext">0件選択中 - 登録情報入力へ</button>
-    </div>
-
-    <!-- Step 2 Modal -->
-    <div class="modal-overlay" id="userModal">
-      <div class="modal-content">
-        <button class="close-btn" id="btnCloseModal" type="button">
-          &times;
+        <button type="submit" class="btn" id="btnSubmit">
+          登録を完了する
         </button>
-        <header style="margin-bottom: 24px">
-          <h2 style="font-size: 1.25rem">登録者の情報</h2>
-        </header>
-        <form id="userForm">
-          <div class="form-group" style="display: flex; gap: 16px; margin-bottom: 20px;">
-            <div style="flex: 1;">
-              <label for="userLastName">苗字 <span style="color: red">*</span></label>
-              <input
-                type="text"
-                id="userLastName"
-                class="form-control"
-                required
-                placeholder="例: 競技"
-              />
-            </div>
-            <div style="flex: 1;">
-              <label for="userFirstName">名前 <span style="color: red">*</span></label>
-              <input
-                type="text"
-                id="userFirstName"
-                class="form-control"
-                required
-                placeholder="例: 花子"
-              />
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="userGrade"
-              >級・段位 <span style="color: red">*</span></label
-            >
-            <select id="userGrade" class="form-control" required>
-              <option value="" disabled selected>選択してください</option>
-              <option value="A級">A級</option>
-              <option value="B級">B級</option>
-              <option value="C級">C級</option>
-              <option value="D級">D級</option>
-              <option value="E級">E級</option>
-              <option value="F級">F級</option>
-              <option value="G級">G級</option>
-              <option value="基本">基本</option>
-              <option value="入門">入門</option>
-            </select>
-          </div>
-
-          <button type="submit" class="btn" id="btnSubmit">
-            登録を完了する
-          </button>
-        </form>
-      </div>
+      </form>
     </div>
+  </div>
 
-    <!-- Success Screen -->
-    <div class="container success-screen" id="successScreen">
-      <div class="success-icon">✓</div>
-      <h1 style="color: var(--text-main)">登録が完了しました</h1>
-      <p class="subtitle" style="margin-top: 16px">
-        ご登録ありがとうございます。<br />
-        指定の練習日に気をつけてお越しください。<br /><br />
-        ※登録内容の変更やキャンセルの場合は、管理者までご連絡ください。
-      </p>
-    </div>
+  <!-- Success Screen -->
+  <div class="container success-screen" id="successScreen">
+    <div class="success-icon">✓</div>
+    <h1 style="color: var(--text-main)">登録が完了しました</h1>
+    <p class="subtitle" style="margin-top: 16px">
+      ご登録ありがとうございます。<br />
+      指定の練習日に気をつけてお越しください。<br /><br />
+      ※登録内容の変更やキャンセルの場合は、管理者までご連絡ください。
+    </p>
+  </div>
 
-    <script>
-      /**
-       * フロントエンドのロジック
-       * 意図: バックエンド(GAS)と通信し、状態管理とUIレンダリングを行う。
-       */
+  <script type="module">
+    /**
+     * フロントエンドのロジック
+     * 意図: バックエンド(GAS)と通信し、状態管理とUIレンダリングを行う。
+     */
+    import { api } from './api_client.js';
 
-      // 状態管理
-      const state = {
-        practices: [],
-        selections: {}, // { practiceId: { needKey: false, needWatch: false } }
-      };
+    // 状態管理
+    const state = {
+      practices: [],
+      selections: {}, // { practiceId: { needKey: false, needWatch: false } }
+    };
 
-      // DOM要素
-      const els = {
-        loader: document.getElementById("loader"),
-        practiceList: document.getElementById("practiceList"),
-        fabBar: document.getElementById("fabBar"),
-        btnNext: document.getElementById("btnNext"),
-        userModal: document.getElementById("userModal"),
-        btnCloseModal: document.getElementById("btnCloseModal"),
-        userForm: document.getElementById("userForm"),
-        btnSubmit: document.getElementById("btnSubmit"),
-        step1: document.getElementById("step1"),
-        successScreen: document.getElementById("successScreen"),
-        showPastEvents: document.getElementById("showPastEvents"),
-      };
+    // DOM要素
+    const els = {
+      loader: document.getElementById("loader"),
+      practiceList: document.getElementById("practiceList"),
+      fabBar: document.getElementById("fabBar"),
+      btnNext: document.getElementById("btnNext"),
+      userModal: document.getElementById("userModal"),
+      btnCloseModal: document.getElementById("btnCloseModal"),
+      userForm: document.getElementById("userForm"),
+      btnSubmit: document.getElementById("btnSubmit"),
+      step1: document.getElementById("step1"),
+      successScreen: document.getElementById("successScreen"),
+      successScreen: document.getElementById("successScreen"),
+    };
 
-      // デフォルトは過去を非表示
-      let showPast = false;
-      els.showPastEvents.addEventListener('change', (e) => {
-        showPast = e.target.checked;
-        if (state.practices.length > 0) {
+    // 初期化：データ取得
+    window.onload = () => {
+      api()
+        .withSuccessHandler((practices) => {
+          state.practices = practices;
           renderFilteredPractices();
-        }
+          els.loader.style.display = "none";
+        })
+        .withFailureHandler((err) =>
+          alert("データ取得に失敗しました: " + err.message),
+        )
+        .getActivePractices();
+    };
+
+    /**
+     * 練習日程一覧をフィルタリングしてレンダリングする
+     */
+    function renderFilteredPractices() {
+      els.practiceList.innerHTML = "";
+
+      // フィルタリング: 今日より前（過去）のもの、あるいは満員のものは除外しない（UI側でdisabledにするだけ）
+      // ただ要件として完全に見せたくない場合はここでreturn falseする
+      const now = new Date();
+      now.setHours(0, 0, 0, 0); // 今日の0時
+
+      let displayPractices = state.practices.filter(p => {
+        // GASで計算された「過去」ステータスがある場合は除外
+        if (p.status === "過去") return false;
+
+        // バックアップ用に現在日付とも比較し、過去なら除外
+        const pDate = new Date(p.date);
+        return pDate >= now;
       });
 
-      // 初期化：データ取得
-      window.onload = () => {
-        // ローカルテスト用モック（GAS環境外の対応）
-        if (typeof google === "undefined") {
-          console.warn("GAS環境外での実行です。モックデータを使用します。");
-          setTimeout(() => {
-            const mockData = [
-              {
-                id: "P1",
-                date: "2024/05/11",
-                startTime: "13:00",
-                endTime: "17:00",
-                location: "第一公民館",
-                target: "全級",
-                capacity: 20,
-                status: "過去",
-                registeredCount: 5,
-              },
-              {
-                id: "P2",
-                date: "2026/02/25",
-                startTime: "09:00",
-                endTime: "17:00",
-                location: "第二公民館",
-                target: "A・B級",
-                capacity: 10,
-                status: "受付中",
-                registeredCount: 10,
-              },
-              {
-                id: "P3",
-                date: "2026/02/28",
-                startTime: "13:00",
-                endTime: "17:00",
-                location: "第一公民館",
-                target: "C・D級",
-                capacity: 15,
-                status: "受付中",
-                registeredCount: 14,
-              },
-            ];
-            state.practices = mockData;
-            renderFilteredPractices();
-            els.loader.style.display = "none";
-          }, 500);
-          return;
-        }
+      if (displayPractices.length === 0) {
+        els.practiceList.innerHTML =
+          '<p style="text-align:center; color:#64748b;">現在表示できる練習はありません。</p>';
+        return;
+      }
 
-        google.script.run
-          .withSuccessHandler((practices) => {
-            state.practices = practices;
-            renderFilteredPractices();
-            els.loader.style.display = "none";
-          })
-          .withFailureHandler((err) =>
-            alert("データ取得に失敗しました: " + err.message),
-          )
-          .getActivePractices();
-      };
+      displayPractices.forEach((p) => {
+        // 定員チェック (スプレッドシートですでに満員ステータスの場合も考慮)
+        const isFull = p.registeredCount >= p.capacity || p.status === "満員";
+        const isPast = p.status === "過去";
 
-      /**
-       * 練習日程一覧をフィルタリングしてレンダリングする
-       */
-      function renderFilteredPractices() {
-        els.practiceList.innerHTML = "";
-        
-        // フィルタリング: 今日より前（過去）のものは、showPastオプションOFFなら除外
-        const now = new Date();
-        now.setHours(0,0,0,0); // 今日の0時
-        
-        let displayPractices = state.practices.filter(p => {
-          if (showPast) return true;
-          // GASで計算された「過去」ステータスがある場合はそれで判定
-          if (p.status === "過去") return false;
-          
-          // バックアップ用に現在日付とも比較
-          const pDate = new Date(p.date);
-          return pDate >= now;
-        });
+        const progressPercent = Math.min(
+          100,
+          Math.round((p.registeredCount / p.capacity) * 100),
+        );
 
-        if (displayPractices.length === 0) {
-          els.practiceList.innerHTML =
-            '<p style="text-align:center; color:#64748b;">現在表示できる練習はありません。</p>';
-          return;
-        }
+        // 過去の場合は選択不可にする
+        const isDisabled = isFull || isPast;
 
-        displayPractices.forEach((p) => {
-          // 定員チェック (スプレッドシートですでに満員ステータスの場合も考慮)
-          const isFull = p.registeredCount >= p.capacity || p.status === "満員";
-          const isPast = p.status === "過去";
-          
-          const progressPercent = Math.min(
-            100,
-            Math.round((p.registeredCount / p.capacity) * 100),
-          );
+        const card = document.createElement("div");
+        card.className = `card ${isDisabled ? "disabled" : ""}`;
+        card.dataset.id = p.id;
 
-          // 過去の場合は選択不可にする
-          const isDisabled = isFull || isPast;
-
-          const card = document.createElement("div");
-          card.className = `card ${isDisabled ? "disabled" : ""}`;
-          card.dataset.id = p.id;
-
-          card.innerHTML = `
+        card.innerHTML = `
         <div class="card-checkbox"></div>
         <div class="card-header">
           <div>
@@ -674,114 +639,107 @@
         </div>
       `;
 
-          if (!isDisabled) {
-            card.addEventListener("click", () => toggleCard(p.id, card));
-          }
-
-          els.practiceList.appendChild(card);
-        });
-      }
-
-      /**
-       * カードの選択状態を切り替える
-       * 意図: ユーザーがタップした際のUI更新と状態（state.selections）への反映
-       */
-      function toggleCard(id, cardNode) {
-        const isSelected = !!state.selections[id];
-        if (isSelected) {
-          delete state.selections[id];
-          cardNode.classList.remove("selected");
-          // サブオプションのチェックをリセット
-          document.getElementById(`key_${id}`).checked = false;
-          document.getElementById(`watch_${id}`).checked = false;
-        } else {
-          state.selections[id] = { needKey: false, needWatch: false };
-          cardNode.classList.add("selected");
+        if (!isDisabled) {
+          card.addEventListener("click", () => toggleCard(p.id, card));
         }
-        updateFabState();
-      }
 
-      /**
-       * サブオプションの選択状態を更新する
-       */
-      window.updateSelection = function (id, key, value) {
-        if (state.selections[id]) {
-          state.selections[id][key] = value;
-        }
+        els.practiceList.appendChild(card);
+      });
+    }
+
+    /**
+     * カードの選択状態を切り替える
+     * 意図: ユーザーがタップした際のUI更新と状態（state.selections）への反映
+     */
+    function toggleCard(id, cardNode) {
+      const isSelected = !!state.selections[id];
+      if (isSelected) {
+        delete state.selections[id];
+        cardNode.classList.remove("selected");
+        // サブオプションのチェックをリセット
+        document.getElementById(`key_${id}`).checked = false;
+        document.getElementById(`watch_${id}`).checked = false;
+      } else {
+        state.selections[id] = { needKey: false, needWatch: false };
+        cardNode.classList.add("selected");
+      }
+      updateFabState();
+    }
+
+    /**
+     * サブオプションの選択状態を更新する
+     */
+    window.updateSelection = function (id, key, value) {
+      if (state.selections[id]) {
+        state.selections[id][key] = value;
+      }
+    };
+
+    /**
+     * ボトムバー（FAB）の表示・非表示とテキスト更新
+     */
+    function updateFabState() {
+      const count = Object.keys(state.selections).length;
+      if (count > 0) {
+        els.btnNext.textContent = `${count}件選択中 - 登録情報入力へ`;
+        els.fabBar.classList.add("visible");
+      } else {
+        els.fabBar.classList.remove("visible");
+      }
+    }
+
+    // モーダル制御
+    els.btnNext.addEventListener("click", () => {
+      els.userModal.classList.add("active");
+    });
+
+    els.btnCloseModal.addEventListener("click", () => {
+      els.userModal.classList.remove("active");
+    });
+
+    // フォーム送信
+    els.userForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      // 意図: 二重送信防止のためボタン状態を更新
+      els.btnSubmit.disabled = true;
+      els.btnSubmit.textContent = "送信中...";
+
+      const payload = {
+        user: {
+          lastName: document.getElementById("userLastName").value,
+          firstName: document.getElementById("userFirstName").value,
+          grade: document.getElementById("userGrade").value,
+        },
+        selections: Object.keys(state.selections).map((id) => ({
+          practiceId: id,
+          needKey: state.selections[id].needKey,
+          needWatch: state.selections[id].needWatch,
+        })),
       };
 
-      /**
-       * ボトムバー（FAB）の表示・非表示とテキスト更新
-       */
-      function updateFabState() {
-        const count = Object.keys(state.selections).length;
-        if (count > 0) {
-          els.btnNext.textContent = `${count}件選択中 - 登録情報入力へ`;
-          els.fabBar.classList.add("visible");
-        } else {
-          els.fabBar.classList.remove("visible");
-        }
-      }
+      api()
+        .withSuccessHandler(() => {
+          showSuccess();
+        })
+        .withFailureHandler((err) => {
+          alert("エラーが発生しました: \n" + err.message);
+          els.btnSubmit.disabled = false;
+          els.btnSubmit.textContent = "登録を完了する";
+        })
+        .submitRegistration(payload);
+    });
 
-      // モーダル制御
-      els.btnNext.addEventListener("click", () => {
-        els.userModal.classList.add("active");
-      });
+    function showSuccess() {
+      els.userModal.classList.remove("active");
+      els.fabBar.classList.remove("visible");
+      els.step1.style.display = "none";
+      els.successScreen.style.display = "block";
 
-      els.btnCloseModal.addEventListener("click", () => {
-        els.userModal.classList.remove("active");
-      });
+      // 背景色や配置をリセットしスクロールトップへ
+      window.scrollTo(0, 0);
+    }
+  </script>
+</body>
 
-      // フォーム送信
-      els.userForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-
-        // 意図: 二重送信防止のためボタン状態を更新
-        els.btnSubmit.disabled = true;
-        els.btnSubmit.textContent = "送信中...";
-
-        const payload = {
-          user: {
-            lastName: document.getElementById("userLastName").value,
-            firstName: document.getElementById("userFirstName").value,
-            grade: document.getElementById("userGrade").value,
-          },
-          selections: Object.keys(state.selections).map((id) => ({
-            practiceId: id,
-            needKey: state.selections[id].needKey,
-            needWatch: state.selections[id].needWatch,
-          })),
-        };
-
-        if (typeof google === "undefined") {
-          // モック動作用
-          setTimeout(() => {
-            showSuccess();
-          }, 1000);
-          return;
-        }
-
-        google.script.run
-          .withSuccessHandler(() => {
-            showSuccess();
-          })
-          .withFailureHandler((err) => {
-            alert("エラーが発生しました: \n" + err.message);
-            els.btnSubmit.disabled = false;
-            els.btnSubmit.textContent = "登録を完了する";
-          })
-          .submitRegistration(payload);
-      });
-
-      function showSuccess() {
-        els.userModal.classList.remove("active");
-        els.fabBar.classList.remove("visible");
-        els.step1.style.display = "none";
-        els.successScreen.style.display = "block";
-
-        // 背景色や配置をリセットしスクロールトップへ
-        window.scrollTo(0, 0);
-      }
-    </script>
-  </body>
 </html>

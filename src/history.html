@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>過去ログ・アーカイブ - 練習参加登録システム</title>
+  <style>
+    :root {
+      --primary: #4F46E5;
+      --primary-hover: #4338ca;
+      --bg: #F3F4F6;
+      --surface: #FFFFFF;
+      --text: #1F2937;
+      --border: #D1D5DB;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      color: var(--text);
+    }
+
+    .header {
+      background-color: var(--primary);
+      color: white;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .header a {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 1.2rem;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 24px;
+      padding-top: 16px;
+    }
+
+    .btn {
+      background: var(--surface);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn:disabled {
+      background: var(--border);
+      border-color: var(--border);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      margin-bottom: 24px;
+    }
+
+    h2 {
+      margin-top: 0;
+      color: var(--text);
+      font-size: 1.2rem;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .meta {
+      font-size: 0.9rem;
+      color: #6B7280;
+      margin-bottom: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+      text-align: left;
+    }
+
+    th {
+      background-color: #F9FAFB;
+      font-weight: bold;
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      margin-right: 4px;
+    }
+
+    .badge-key {
+      background-color: #FEF3C7;
+      color: #92400E;
+    }
+
+    .badge-watch {
+      background-color: #E0E7FF;
+      color: #3730A3;
+    }
+
+    #loader {
+      text-align: center;
+      padding: 40px;
+      color: #6B7280;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <a href="./index.html" target="_top">← ホーム</a>
+    <span>過去ログ・アーカイブ</span>
+  </div>
+
+  <div class="container">
+    <p style="font-size: 0.9rem; color: #6B7280;">
+      過去の練習記録を確認できます。「過去の練習をアーカイブする」ボタンを押すと、スプレッドシート上で期間の過ぎた練習データを専用の過去ログシートに移動し、整理します。
+    </p>
+
+    <div class="toolbar">
+      <button id="btnArchive" class="btn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="21 8 21 21 3 21 3 8"></polyline>
+          <rect x="1" y="3" width="22" height="5"></rect>
+          <line x1="10" y1="12" x2="14" y2="12"></line>
+        </svg>
+        過去の練習をアーカイブする
+      </button>
+    </div>
+
+    <div id="loader">データを読み込んでいます...</div>
+    <div id="resultsContainer"></div>
+  </div>
+
+  <script type="module">
+    import { api } from './api_client.js';
+
+    document.addEventListener('DOMContentLoaded', function () {
+      loadHistory();
+
+      document.getElementById('btnArchive').addEventListener('click', function () {
+        if (!confirm('期間が過ぎた練習をアーカイブします。よろしいですか？（※一度実行すると元に戻せません）')) {
+          return;
+        }
+
+        const btn = this;
+        btn.disabled = true;
+        btn.innerText = 'アーカイブ処理中...';
+
+        api()
+          .withSuccessHandler(function (result) {
+            alert(`アーカイブが完了しました。（対象: ${result.archivedCount} 件）`);
+            btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg> 過去の練習をアーカイブする`;
+            btn.disabled = false;
+            loadHistory(); // パスログラインを再読み込み
+          })
+          .withFailureHandler(function (error) {
+            alert('アーカイブの実行に失敗しました: ' + error.message);
+            btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg> 過去の練習をアーカイブする`;
+            btn.disabled = false;
+          })
+          .archivePastPractices();
+      });
+    });
+
+    function loadHistory() {
+      document.getElementById('loader').style.display = 'block';
+      document.getElementById('resultsContainer').innerHTML = '';
+
+      api()
+        .withSuccessHandler(function (data) {
+          document.getElementById('loader').style.display = 'none';
+          renderResults(data);
+        })
+        .withFailureHandler(function (error) {
+          document.getElementById('loader').textContent = `エラー: ${error.message}`;
+        })
+        .getPastPracticeResults();
+    }
+
+    function renderResults(data) {
+      const container = document.getElementById('resultsContainer');
+
+      if (!data || data.length === 0) {
+        container.innerHTML = '<p>アーカイブされた過去の記録はありません。</p>';
+        return;
+      }
+
+      data.forEach(function (item) {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        let html = `
+          <h2>${item.practice.date} ${item.practice.startTime} - ${item.practice.endTime} (${item.practice.location})</h2>
+          <div class="meta">対象: ${item.practice.target} | 参加者: ${item.practice.registeredCount} / ${item.practice.capacity}名</div>
+        `;
+
+        if (item.participants.length > 0) {
+          html += `
+            <table>
+              <thead>
+                <tr>
+                  <th>名前</th>
+                  <th>級・段位</th>
+                  <th>役割</th>
+                </tr>
+              </thead>
+              <tbody>
+          `;
+
+          item.participants.forEach(function (p) {
+            let roles = '';
+            if (p.isKey) roles += '<span class="badge badge-key">鍵当番</span>';
+            if (p.isWatch) roles += '<span class="badge badge-watch">みまもり</span>';
+
+            html += `
+              <tr>
+                <td>${p.lastName} ${p.firstName}</td>
+                <td>${p.grade}</td>
+                <td>${roles}</td>
+              </tr>
+            `;
+          });
+
+          html += `</tbody></table>`;
+        } else {
+          html += '<p style="color: #6B7280; font-size: 0.9rem;">この練習の参加者記録はありません。</p>';
+        }
+
+        card.innerHTML = html;
+        container.appendChild(card);
+      });
+    }
+  </script>
+</body>
+
+</html>
