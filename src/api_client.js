@@ -5,7 +5,7 @@
 
 import { config } from './config.js';
 
-const isMockMode = config.GAS_API_URL === 'YOUR_GAS_WEB_APP_URL_HERE' || !config.GAS_API_URL;
+const isMockMode = config.USE_MOCK === true;
 
 class ApiClient {
   constructor() {
@@ -27,6 +27,16 @@ class ApiClient {
     if (isMockMode) {
       console.warn(`[Mock Mode] GET action: ${action}`, params);
       setTimeout(() => this._handleMockGet(action, params), 500);
+      return;
+    }
+
+    if (!config.GAS_API_URL || config.GAS_API_URL === 'YOUR_GAS_WEB_APP_URL_HERE') {
+      const errorMsg = 'GAS_API_URLが設定されていません。config.jsを確認してください。';
+      if (this.failureHandler) {
+        this.failureHandler(new Error(errorMsg));
+      } else {
+        console.error(errorMsg);
+      }
       return;
     }
 
@@ -59,6 +69,16 @@ class ApiClient {
       setTimeout(() => {
         if (this.successHandler) this.successHandler({ newId: 'MOCK_ID_123' });
       }, 500);
+      return;
+    }
+
+    if (!config.GAS_API_URL || config.GAS_API_URL === 'YOUR_GAS_WEB_APP_URL_HERE') {
+      const errorMsg = 'GAS_API_URLが設定されていません。config.jsを確認してください。';
+      if (this.failureHandler) {
+        this.failureHandler(new Error(errorMsg));
+      } else {
+        console.error(errorMsg);
+      }
       return;
     }
 
