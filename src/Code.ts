@@ -3,19 +3,21 @@
  * 意図: Webアプリとして公開し、スプレッドシートへの安全な書き込み（排他制御・定員チェック）を行う。
  */
 
-import { SETTINGS_SHEET_NAME, DATA_SHEET_NAME, VENUE_SHEET_NAME, PAST_SUMMARY_SHEET_NAME, PAST_DATA_SHEET_NAME } from './constants';
+import { SETTINGS_SHEET_NAME, DATA_SHEET_NAME, VENUE_SHEET_NAME, GRADE_SHEET_NAME, PAST_SUMMARY_SHEET_NAME, PAST_DATA_SHEET_NAME } from './constants';
 import { getSpreadsheet } from './utils/spreadsheet';
 
 // 各種API関数のエクスポート。これらは build.js を経由してグローバル関数として公開されます。
 export { getActivePractices, addPractice } from './api/practice';
 export { submitRegistration, getUserRegistrations, cancelRegistration, getPracticeResults } from './api/registration';
 export { getVenues, saveVenues } from './api/venue';
+export { getGrades, saveGrades } from './api/grade';
 export { archivePastPractices, getPastPracticeResults } from './api/archive';
 
 // 自身のファイル内でも利用するため、importも行います
 import { getActivePractices as _getActivePractices, addPractice as _addPractice } from './api/practice';
 import { submitRegistration as _submitRegistration, getUserRegistrations as _getUserRegistrations, cancelRegistration as _cancelRegistration, getPracticeResults as _getPracticeResults } from './api/registration';
 import { getVenues as _getVenues, saveVenues as _saveVenues } from './api/venue';
+import { getGrades as _getGrades, saveGrades as _saveGrades } from './api/grade';
 import { archivePastPractices as _archivePastPractices, getPastPracticeResults as _getPastPracticeResults } from './api/archive';
 
 /**
@@ -43,6 +45,8 @@ export function doGet(e: GoogleAppsScript.Events.DoGet): GoogleAppsScript.Conten
         return createJsonResponse({ success: true, data: _getPastPracticeResults() });
       case 'getVenues':
         return createJsonResponse({ success: true, data: _getVenues() });
+      case 'getGrades':
+        return createJsonResponse({ success: true, data: _getGrades() });
       case 'getUserRegistrations':
         return createJsonResponse({
           success: true,
@@ -78,6 +82,9 @@ export function doPost(e: GoogleAppsScript.Events.DoPost): GoogleAppsScript.Cont
         return createJsonResponse({ success: true });
       case 'saveVenues':
         _saveVenues(postData.payload); // venueNames array
+        return createJsonResponse({ success: true });
+      case 'saveGrades':
+        _saveGrades(postData.payload); // gradeNames array
         return createJsonResponse({ success: true });
       case 'archivePastPractices':
         return createJsonResponse({ success: true, data: _archivePastPractices() });
@@ -121,7 +128,7 @@ export function setupSpreadsheet(): void {
       'タイムスタンプ',
       '苗字',
       '名前',
-      '級・段位',
+      '級',
       '練習ID',
       '鍵当番',
       'みまもり',
@@ -136,6 +143,13 @@ export function setupSpreadsheet(): void {
   venueSheet.getRange('A1:A1').setValues([['会場名']]);
   venueSheet.getRange('A2:A3').setValues([['第一公民館'], ['第二集会所']]);
 
+  let gradeSheet = spreadsheet.getSheetByName(GRADE_SHEET_NAME);
+  if (!gradeSheet) {
+    gradeSheet = spreadsheet.insertSheet(GRADE_SHEET_NAME);
+  }
+  gradeSheet.getRange('A1:A1').setValues([['級名']]);
+  gradeSheet.getRange('A2:A10').setValues([['A級'], ['B級'], ['C級'], ['D級'], ['E級'], ['F級'], ['G級'], ['準G級'], ['入門']]);
+
   // 過去ログ用シートの作成
   let pastSummarySheet = spreadsheet.getSheetByName(PAST_SUMMARY_SHEET_NAME);
   if (!pastSummarySheet) {
@@ -149,13 +163,14 @@ export function setupSpreadsheet(): void {
   if (!pastDataSheet) {
     pastDataSheet = spreadsheet.insertSheet(PAST_DATA_SHEET_NAME);
     pastDataSheet.getRange('A1:I1').setValues([
-      ['タイムスタンプ', '苗字', '名前', '級・段位', '練習ID', '鍵当番', 'みまもり', 'キャンセル', 'アーカイブ日時']
+      ['タイムスタンプ', '苗字', '名前', '級', '練習ID', '鍵当番', 'みまもり', 'キャンセル', 'アーカイブ日時']
     ]);
   }
 
   settingsSheet.setFrozenRows(1);
   dataSheet.setFrozenRows(1);
   venueSheet.setFrozenRows(1);
+  gradeSheet.setFrozenRows(1);
   pastSummarySheet.setFrozenRows(1);
   pastDataSheet.setFrozenRows(1);
 }

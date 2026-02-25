@@ -57,18 +57,9 @@
           </div>
         </div>
         <div class="form-group">
-          <label for="userGrade">級・段位 <span style="color: red">*</span></label>
+          <label for="userGrade">級 <span style="color: red">*</span></label>
           <select id="userGrade" class="form-control" required>
-            <option value="" disabled selected>選択してください</option>
-            <option value="A級">A級</option>
-            <option value="B級">B級</option>
-            <option value="C級">C級</option>
-            <option value="D級">D級</option>
-            <option value="E級">E級</option>
-            <option value="F級">F級</option>
-            <option value="G級">G級</option>
-            <option value="基本">基本</option>
-            <option value="入門">入門</option>
+            <option value="" disabled selected>読み込み中...</option>
           </select>
         </div>
 
@@ -120,6 +111,7 @@
 
     // 初期化：データ取得
     window.onload = () => {
+      // 練習一覧の取得
       api()
         .withSuccessHandler((practices) => {
           state.practices = practices;
@@ -130,6 +122,23 @@
           alert("データ取得に失敗しました: " + err.message),
         )
         .getActivePractices();
+
+      // 級リストの取得
+      api()
+        .withSuccessHandler((grades) => {
+          const select = document.getElementById('userGrade');
+          select.innerHTML = '<option value="" disabled selected>選択してください</option>';
+          grades.forEach(g => {
+            const option = document.createElement('option');
+            option.value = g.name;
+            option.textContent = g.name;
+            select.appendChild(option);
+          });
+        })
+        .withFailureHandler((err) =>
+          console.error("級の取得に失敗しました: " + err.message)
+        )
+        .getGrades();
     };
 
     /**

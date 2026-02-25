@@ -98,6 +98,10 @@ class ApiClient {
     this._executeGet('getVenues');
   }
 
+  getGrades() {
+    this._executeGet('getGrades');
+  }
+
   getUserRegistrations(lastName, firstName) {
     this._executeGet('getUserRegistrations', { lastName, firstName });
   }
@@ -116,6 +120,10 @@ class ApiClient {
 
   saveVenues(venueNames) {
     this._executePost('saveVenues', venueNames);
+  }
+
+  saveGrades(gradeNames) {
+    this._executePost('saveGrades', gradeNames);
   }
 
   archivePastPractices() {
