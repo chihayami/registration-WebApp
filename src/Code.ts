@@ -80,7 +80,7 @@ export function doPost(e: GoogleAppsScript.Events.DoPost): GoogleAppsScript.Cont
         _saveVenues(postData.payload); // venueNames array
         return createJsonResponse({ success: true });
       case 'archivePastPractices':
-        return createJsonResponse(_archivePastPractices());
+        return createJsonResponse({ success: true, data: _archivePastPractices() });
       default:
         return createJsonResponse({ success: false, error: 'Unknown action' });
     }
