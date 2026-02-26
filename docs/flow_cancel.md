@@ -10,8 +10,8 @@ sequenceDiagram
     participant Sheet as スプレッドシート(登録データ)
 
     %% 検索フェーズ
-    User->>UI: 名前とフリガナを入力し「検索」ボタン押下
-    UI->>GAS: google.script.run.getUserRegistrations(name, ruby)
+    User->>UI: 苗字と名前を入力し「検索」ボタン押下
+    UI->>GAS: api_client.getUserRegistrations(lastName, firstName)
     activate GAS
     GAS->>Sheet: 登録データ全件読み込み
     GAS->>GAS: 名前とフリガナが一致し、未キャンセルのデータを抽出
@@ -22,7 +22,7 @@ sequenceDiagram
     %% キャンセル実行フェーズ
     User->>UI: 特定の予約の「キャンセル」ボタン押下
     UI->>UI: 本当にキャンセルするか確認ダイアログ
-    UI->>GAS: google.script.run.cancelRegistration(rowIndex)
+    UI->>GAS: api_client.cancelRegistration(rowIndex)
     activate GAS
     
     GAS->>GAS: LockServiceで排他制御(排他ロック取得)

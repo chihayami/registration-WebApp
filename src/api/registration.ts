@@ -45,7 +45,7 @@ export function submitRegistration(payload: RegistrationPayload): RegistrationRe
         'タイムスタンプ': timestamp,
         '苗字': lastName,
         '名前': firstName,
-        '級・段位': payload.user.grade,
+        '級': payload.user.grade,
         '練習ID': selection.practiceId,
         '鍵当番': selection.needKey ? '希望する' : '',
         'みまもり': selection.needWatch ? 'あり' : '',
@@ -168,7 +168,7 @@ export function getPracticeResults(): PracticeResult[] {
       participantsMap[practiceId].push({
         lastName: lastName,
         firstName: firstName,
-        grade: String(mappedRow['級・段位']),
+        grade: String(mappedRow['級']),
         isKey: !!mappedRow['鍵当番'],
         isWatch: !!mappedRow['みまもり'],
       });

@@ -4,61 +4,68 @@ const path = require('path');
 
 const srcDir = path.join(__dirname, 'src');
 const distDir = path.join(__dirname, 'dist');
+const distGasDir = path.join(distDir, 'gas');
+const distPublicDir = path.join(distDir, 'public');
 
-// Ensure dist directory exists
-if (!fs.existsSync(distDir)) {
-  fs.mkdirSync(distDir);
-}
+// Ensure dist directories exist
+[distDir, distGasDir, distPublicDir].forEach(dir => {
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+});
 
-// 1. Bundle TypeScript to single JS file
+// 1. Bundle TypeScript to single JS file for GAS
 esbuild
   .build({
     entryPoints: [path.join(srcDir, 'Code.ts')],
     bundle: true,
-    outfile: path.join(distDir, 'Code.js'),
+    outfile: path.join(distGasDir, 'Code.js'),
     format: 'iife',
     target: 'es2019',
     globalName: 'GAS_APP', // GAS requires top-level functions
   })
   .then(() => {
     // 2. Append top level functions for GAS to recognise them
-    const jsPath = path.join(distDir, 'Code.js');
+    const jsPath = path.join(distGasDir, 'Code.js');
     let jsContent = fs.readFileSync(jsPath, 'utf8');
 
-    // Expose the necessary functions to the global scope so Apps Script can trigger them
+    // Expose ONLY the necessary API endpoints to the global scope
     jsContent += `
 function doGet(e) { return GAS_APP.doGet(e); }
+function doPost(e) { return GAS_APP.doPost(e); }
 function setupSpreadsheet() { return GAS_APP.setupSpreadsheet(); }
-function getActivePractices() { return GAS_APP.getActivePractices(); }
-function submitRegistration(payload) { return GAS_APP.submitRegistration(payload); }
-function addPractice(payload) { return GAS_APP.addPractice(payload); }
-function getUserRegistrations(lastName, firstName) { return GAS_APP.getUserRegistrations(lastName, firstName); }
-function cancelRegistration(rowIndex) { return GAS_APP.cancelRegistration(rowIndex); }
-function getPracticeResults() { return GAS_APP.getPracticeResults(); }
-function getVenues() { return GAS_APP.getVenues(); }
-function saveVenues(venueNames) { return GAS_APP.saveVenues(venueNames); }
 `;
     fs.writeFileSync(jsPath, jsContent);
-    console.log('✅ Bundled Code.ts -> dist/Code.js');
+    console.log('✅ Bundled Code.ts -> dist/gas/Code.js');
   })
   .catch(() => process.exit(1));
 
-// 3. Copy HTML and JSON files directly
 // 3. Copy files to dist using correct source paths
-const fileConfig = [{ src: path.join(__dirname, 'appsscript.json'), dest: 'appsscript.json' }];
-
-// Dynamically find and include all HTML files from src
-fs.readdirSync(srcDir).forEach((file) => {
-  if (file.endsWith('.html')) {
-    fileConfig.push({ src: path.join(srcDir, file), dest: file });
+// GAS configuration goes to dist/gas
+const gasFiles = [{ src: path.join(__dirname, 'appsscript.json'), dest: 'appsscript.json' }];
+gasFiles.forEach(({ src, dest }) => {
+  const distFile = path.join(distGasDir, dest);
+  if (fs.existsSync(src)) {
+    fs.copyFileSync(src, distFile);
+    console.log(`✅ Copied to dist/gas/${dest}`);
   }
 });
 
-fileConfig.forEach(({ src, dest }) => {
-  const distFile = path.join(distDir, dest);
+// HTML/JS configuration goes to dist/public
+const publicFiles = [];
+
+// Dynamically find and include all HTML & JS files from src
+fs.readdirSync(srcDir).forEach((file) => {
+  if (file.endsWith('.html') || file.endsWith('.js') || file.endsWith('.css')) {
+    publicFiles.push({ src: path.join(srcDir, file), dest: file });
+  }
+});
+
+publicFiles.forEach(({ src, dest }) => {
+  const distFile = path.join(distPublicDir, dest);
   if (fs.existsSync(src)) {
     fs.copyFileSync(src, distFile);
-    console.log(`✅ Copied to dist/${dest}`);
+    console.log(`✅ Copied to dist/public/${dest}`);
   } else {
     console.error(`❌ Could not find source file: ${src}`);
   }

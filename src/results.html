@@ -5,127 +5,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>参加者一覧 - 練習参加登録システム</title>
-  <style>
-    :root {
-      --primary: #4F46E5;
-      --bg: #F3F4F6;
-      --surface: #FFFFFF;
-      --text: #1F2937;
-      --border: #D1D5DB;
-    }
-
-    body {
-      margin: 0;
-      padding: 0;
-      background-color: var(--bg);
-      font-family: 'Helvetica Neue', Arial, sans-serif;
-      color: var(--text);
-    }
-
-    .header {
-      background-color: var(--primary);
-      color: white;
-      padding: 16px;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .header a {
-      color: white;
-      text-decoration: none;
-      font-weight: bold;
-      font-size: 1.2rem;
-    }
-
-    .container {
-      max-width: 800px;
-      margin: 24px auto;
-      padding: 0 16px;
-    }
-
-    .card {
-      background: var(--surface);
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-      margin-bottom: 24px;
-    }
-
-    h2 {
-      margin-top: 0;
-      color: var(--text);
-      font-size: 1.2rem;
-      border-bottom: 2px solid var(--border);
-      padding-bottom: 8px;
-    }
-
-    .meta {
-      font-size: 0.9rem;
-      color: #6B7280;
-      margin-bottom: 16px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 16px;
-    }
-
-    th,
-    td {
-      border-bottom: 1px solid var(--border);
-      padding: 8px;
-      text-align: left;
-    }
-
-    th {
-      background-color: #F9FAFB;
-      font-weight: bold;
-      font-size: 0.9rem;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 9999px;
-      font-size: 0.75rem;
-      font-weight: bold;
-      margin-right: 4px;
-    }
-
-    .badge-key {
-      background-color: #FEF3C7;
-      color: #92400E;
-    }
-
-    .badge-watch {
-      background-color: #E0E7FF;
-      color: #3730A3;
-    }
-
-    #loader {
-      text-align: center;
-      padding: 40px;
-      color: #6B7280;
-    }
-  </style>
+  <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
   <div class="header">
-    <a href="<?= SCRIPT_URL ?>?page=index" target="_top">← ホーム</a>
+    <a href="./index.html" target="_top">← ホーム</a>
     <span>参加者一覧</span>
   </div>
 
-  <div class="container">
+  <div class="container container-large">
     <div id="loader">データを読み込んでいます...</div>
     <div id="resultsContainer"></div>
   </div>
 
-  <script>
+  <script type="module">
+    import { api } from './api_client.js';
+
     document.addEventListener('DOMContentLoaded', function () {
-      google.script.run
+      api()
         .withSuccessHandler(function (data) {
           document.getElementById('loader').style.display = 'none';
           renderResults(data);
@@ -136,7 +34,7 @@
         .getPracticeResults();
     });
 
-    function renderResults(data) {
+    window.renderResults = function (data) {
       const container = document.getElementById('resultsContainer');
 
       if (!data || data.length === 0) {
@@ -159,7 +57,7 @@
               <thead>
                 <tr>
                   <th>名前</th>
-                  <th>級・段位</th>
+                  <th>級</th>
                   <th>役割</th>
                 </tr>
               </thead>

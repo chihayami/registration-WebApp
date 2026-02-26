@@ -10,7 +10,7 @@ sequenceDiagram
     participant Sheet as スプレッドシート
 
     Admin->>UI: 参加者一覧ページを開く
-    UI->>GAS: google.script.run.getPracticeResults()
+    UI->>GAS: api_client.getPracticeResults()
     activate GAS
     
     GAS->>GAS: 最新の練習枠情報を取得 (getActivePractices)

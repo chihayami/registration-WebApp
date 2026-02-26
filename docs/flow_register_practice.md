@@ -10,7 +10,7 @@ sequenceDiagram
     participant Sheet as スプレッドシート(設定シート)
 
     Admin->>UI: 日付・時間・場所・対象・定員を入力し追加ボタン下下
-    UI->>GAS: google.script.run.addPractice(payload)
+    UI->>GAS: api_client.addPractice(payload)
     activate GAS
     
     GAS->>GAS: LockServiceで排他制御(排他ロック取得)

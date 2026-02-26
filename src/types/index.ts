@@ -10,6 +10,10 @@ export interface Practice {
   status: string; // 付加情報としてステータスも返す
 }
 
+export interface Grade {
+  name: string;
+}
+
 export interface UserPayload {
   lastName: string;
   firstName: string;

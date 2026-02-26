@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>リスト管理 - 練習参加登録システム</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+  <div class="header">
+    <a href="./index.html" target="_top">← ホーム</a>
+    <span>リスト管理</span>
+  </div>
+
+  <div class="container container-large">
+    <div class="card">
+      <h2>会場リスト管理</h2>
+      <p style="font-size: 0.9rem; color: #6b7280; margin-bottom: 16px;">
+        新しい会場を追加したり、名前を編集したりできます。空欄にすると削除されます。
+      </p>
+
+      <div id="venueManagerList" style="margin-bottom: 16px;">
+        <div style="text-align: center; color: #6b7280;">読み込み中...</div>
+      </div>
+
+      <button type="button" id="addVenueRowBtn" style="background-color: #E5E7EB; color: #374151; margin-bottom: 16px;">+ 新しい会場を追加</button>
+      <button type="button" id="saveVenuesBtn">会場マスターを保存</button>
+      <div id="venueMessage" style="margin-top: 16px; padding: 12px; border-radius: 6px; display: none;"></div>
+    </div>
+
+    <div class="card" style="margin-top: 24px;">
+      <h2>級リスト管理</h2>
+      <p style="font-size: 0.9rem; color: #6b7280; margin-bottom: 16px;">
+        新しい級を追加したり、名前を編集したりできます。空欄にすると削除されます。
+      </p>
+
+      <div id="gradeManagerList" style="margin-bottom: 16px;">
+        <div style="text-align: center; color: #6b7280;">読み込み中...</div>
+      </div>
+
+      <button type="button" id="addGradeRowBtn" style="background-color: #E5E7EB; color: #374151; margin-bottom: 16px;">+ 新しい級を追加</button>
+      <button type="button" id="saveGradesBtn">級マスターを保存</button>
+      <div id="gradeMessage" style="margin-top: 16px; padding: 12px; border-radius: 6px; display: none;"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { api } from './api_client.js';
+
+    let currentVenues = [];
+    let currentGrades = [];
+
+    // 初期化ロード：会場リストと級リストの取得
+    window.onload = function () {
+      api()
+        .withSuccessHandler(renderVenues)
+        .withFailureHandler(err => alert("会場リストの取得に失敗しました: " + err.message))
+        .getVenues();
+
+      api()
+        .withSuccessHandler(renderGrades)
+        .withFailureHandler(err => alert("級リストの取得に失敗しました: " + err.message))
+        .getGrades();
+    };
+
+    function renderVenues(venues) {
+      currentVenues = venues.map(v => v.name);
+      updateVenueManager();
+    }
+
+    function renderGrades(grades) {
+      currentGrades = grades.map(g => g.name);
+      updateGradeManager();
+    }
+
+    // --- 会場管理系 ---
+    function updateVenueManager() {
+      const container = document.getElementById('venueManagerList');
+      container.innerHTML = '';
+
+      if (currentVenues.length === 0) {
+        container.innerHTML = '<div style="color: #6b7280; font-size: 0.9rem;">会場が登録されていません。</div>';
+      } else {
+        currentVenues.forEach((vName, index) => {
+          addInputRow(container, 'venue-input', vName, '会場名を入力 (空で削除)');
+        });
+      }
+    }
+
+    document.getElementById('addVenueRowBtn').addEventListener('click', () => {
+      const container = document.getElementById('venueManagerList');
+      if (container.querySelector('div[style*="color: rgb(107, 114, 128)"]')) {
+        container.innerHTML = ''; // 空メッセージ削除
+      }
+      addInputRow(container, 'venue-input', '', '会場名を入力 (空で削除)');
+    });
+
+    document.getElementById('saveVenuesBtn').addEventListener('click', () => {
+      const btn = document.getElementById('saveVenuesBtn');
+      const msg = document.getElementById('venueMessage');
+
+      btn.disabled = true;
+      btn.textContent = '保存中...';
+      msg.style.display = 'none';
+
+      // Domから配列収集
+      const inputs = document.querySelectorAll('.venue-input');
+      const newVenues = Array.from(inputs)
+        .map(input => input.value.trim())
+        .filter(val => val.length > 0);
+
+      api()
+        .withSuccessHandler(() => {
+          msg.textContent = `保存しました！`;
+          msg.className = 'msg-success';
+          msg.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = '会場マスターを保存';
+
+          currentVenues = newVenues;
+          updateVenueManager();
+
+          setTimeout(() => { msg.style.display = 'none'; }, 3000);
+        })
+        .withFailureHandler(err => {
+          msg.textContent = `エラー: ${err.message}`;
+          msg.className = 'msg-error';
+          msg.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = '会場マスターを保存';
+        })
+        .saveVenues(newVenues);
+    });
+
+    // --- 級管理系 ---
+    function updateGradeManager() {
+      const container = document.getElementById('gradeManagerList');
+      container.innerHTML = '';
+
+      if (currentGrades.length === 0) {
+        container.innerHTML = '<div style="color: #6b7280; font-size: 0.9rem;">級が登録されていません。</div>';
+      } else {
+        currentGrades.forEach((gName, index) => {
+          addInputRow(container, 'grade-input', gName, '級名を入力 (空で削除)');
+        });
+      }
+    }
+
+    document.getElementById('addGradeRowBtn').addEventListener('click', () => {
+      const container = document.getElementById('gradeManagerList');
+      if (container.querySelector('div[style*="color: rgb(107, 114, 128)"]')) {
+        container.innerHTML = ''; // 空メッセージ削除
+      }
+      addInputRow(container, 'grade-input', '', '級名を入力 (空で削除)');
+    });
+
+    document.getElementById('saveGradesBtn').addEventListener('click', () => {
+      const btn = document.getElementById('saveGradesBtn');
+      const msg = document.getElementById('gradeMessage');
+
+      btn.disabled = true;
+      btn.textContent = '保存中...';
+      msg.style.display = 'none';
+
+      // Domから配列収集
+      const inputs = document.querySelectorAll('.grade-input');
+      const newGrades = Array.from(inputs)
+        .map(input => input.value.trim())
+        .filter(val => val.length > 0);
+
+      api()
+        .withSuccessHandler(() => {
+          msg.textContent = `保存しました！`;
+          msg.className = 'msg-success';
+          msg.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = '級マスターを保存';
+
+          currentGrades = newGrades;
+          updateGradeManager();
+
+          setTimeout(() => { msg.style.display = 'none'; }, 3000);
+        })
+        .withFailureHandler(err => {
+          msg.textContent = `エラー: ${err.message}`;
+          msg.className = 'msg-error';
+          msg.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = '級マスターを保存';
+        })
+        .saveGrades(newGrades);
+    });
+
+
+    // --- 共通 ---
+    function addInputRow(container, className, value, placeholder) {
+      const row = document.createElement('div');
+      row.style.display = 'flex';
+      row.style.gap = '8px';
+      row.style.marginBottom = '8px';
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = className;
+      input.value = value;
+      input.placeholder = placeholder;
+      input.style.flex = "1";
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.textContent = '削除';
+      delBtn.style.width = 'auto';
+      delBtn.style.backgroundColor = '#FEE2E2';
+      delBtn.style.color = '#991B1B';
+      delBtn.onclick = () => {
+        row.remove();
+      };
+
+      row.appendChild(input);
+      row.appendChild(delBtn);
+      container.appendChild(row);
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>過去ログ・アーカイブ - 練習参加登録システム</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+  <div class="header">
+    <a href="./index.html" target="_top">← ホーム</a>
+    <span>過去ログ・アーカイブ</span>
+  </div>
+
+  <div class="container container-large">
+    <p style="font-size: 0.9rem; color: #6B7280;">
+      過去の練習記録を確認できます。「過去の練習をアーカイブする」ボタンを押すと、スプレッドシート上で期間の過ぎた練習データを専用の過去ログシートに移動し、整理します。
+    </p>
+
+    <div class="toolbar">
+      <button id="btnArchive" class="btn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="21 8 21 21 3 21 3 8"></polyline>
+          <rect x="1" y="3" width="22" height="5"></rect>
+          <line x1="10" y1="12" x2="14" y2="12"></line>
+        </svg>
+        過去の練習をアーカイブする
+      </button>
+    </div>
+
+    <div id="loader">データを読み込んでいます...</div>
+    <div id="resultsContainer"></div>
+  </div>
+
+  <script type="module">
+    import { api } from './api_client.js';
+
+    document.addEventListener('DOMContentLoaded', function () {
+      loadHistory();
+
+      document.getElementById('btnArchive').addEventListener('click', function () {
+        if (!confirm('期間が過ぎた練習をアーカイブします。よろしいですか？（※一度実行すると元に戻せません）')) {
+          return;
+        }
+
+        const btn = this;
+        btn.disabled = true;
+        btn.innerText = 'アーカイブ処理中...';
+
+        api()
+          .withSuccessHandler(function (result) {
+            alert(`アーカイブが完了しました。（対象: ${result.archivedCount} 件）`);
+            btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg> 過去の練習をアーカイブする`;
+            btn.disabled = false;
+            loadHistory(); // パスログラインを再読み込み
+          })
+          .withFailureHandler(function (error) {
+            alert('アーカイブの実行に失敗しました: ' + error.message);
+            btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg> 過去の練習をアーカイブする`;
+            btn.disabled = false;
+          })
+          .archivePastPractices();
+      });
+    });
+
+    function loadHistory() {
+      document.getElementById('loader').style.display = 'block';
+      document.getElementById('resultsContainer').innerHTML = '';
+
+      api()
+        .withSuccessHandler(function (data) {
+          document.getElementById('loader').style.display = 'none';
+          renderResults(data);
+        })
+        .withFailureHandler(function (error) {
+          document.getElementById('loader').textContent = `エラー: ${error.message}`;
+        })
+        .getPastPracticeResults();
+    }
+
+    function renderResults(data) {
+      const container = document.getElementById('resultsContainer');
+
+      if (!data || data.length === 0) {
+        container.innerHTML = '<p>アーカイブされた過去の記録はありません。</p>';
+        return;
+      }
+
+      data.forEach(function (item) {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        let html = `
+          <h2>${item.practice.date} ${item.practice.startTime} - ${item.practice.endTime} (${item.practice.location})</h2>
+          <div class="meta">対象: ${item.practice.target} | 参加者: ${item.practice.registeredCount} / ${item.practice.capacity}名</div>
+        `;
+
+        if (item.participants.length > 0) {
+          html += `
+            <table>
+              <thead>
+                <tr>
+                  <th>名前</th>
+                  <th>級</th>
+                  <th>役割</th>
+                </tr>
+              </thead>
+              <tbody>
+          `;
+
+          item.participants.forEach(function (p) {
+            let roles = '';
+            if (p.isKey) roles += '<span class="badge badge-key">鍵当番</span>';
+            if (p.isWatch) roles += '<span class="badge badge-watch">みまもり</span>';
+
+            html += `
+              <tr>
+                <td>${p.lastName} ${p.firstName}</td>
+                <td>${p.grade}</td>
+                <td>${roles}</td>
+              </tr>
+            `;
+          });
+
+          html += `</tbody></table>`;
+        } else {
+          html += '<p style="color: #6B7280; font-size: 0.9rem;">この練習の参加者記録はありません。</p>';
+        }
+
+        card.innerHTML = html;
+        container.appendChild(card);
+      });
+    }
+  </script>
+</body>
+
+</html>

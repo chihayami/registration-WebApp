@@ -9,11 +9,11 @@ sequenceDiagram
     participant GAS as GAS API (submitRegistration)
     participant Sheet as スプレッドシート(登録データ)
 
-    User->>UI: 名前、フリガナ、段位、希望日(複数可)を入力
+    User->>UI: 苗字、名前、段位、希望日(複数可)を入力
     User->>UI: 「登録する」ボタン押下
     UI->>UI: バリデーションチェック (氏名未入力など)
     
-    UI->>GAS: google.script.run.submitRegistration(payload)
+    UI->>GAS: api_client.submitRegistration(payload)
     activate GAS
     
     GAS->>GAS: LockServiceで排他制御(排他ロック取得)

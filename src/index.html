@@ -5,91 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>練習参加登録システム - ホーム</title>
-  <style>
-    /* 共通ベーススタイル */
-    :root {
-      --primary: #4f46e5;
-      --primary-hover: #4338ca;
-      --bg: #f3f4f6;
-      --surface: #ffffff;
-      --text: #1f2937;
-      --border: #e5e7eb;
-    }
-
-    body {
-      margin: 0;
-      padding: 0;
-      background-color: var(--bg);
-      font-family: 'Helvetica Neue', Arial, sans-serif;
-      color: var(--text);
-    }
-
-    .container {
-      max-width: 600px;
-      margin: 0 auto;
-      padding: 24px 16px;
-    }
-
-    h1 {
-      text-align: center;
-      font-size: 1.5rem;
-      margin-bottom: 32px;
-      color: var(--primary);
-    }
-
-    .menu-grid {
-      display: grid;
-      gap: 16px;
-    }
-
-    .menu-card {
-      background-color: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 20px;
-      text-decoration: none;
-      color: var(--text);
-      display: block;
-      transition: all 0.2s;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-    }
-
-    .menu-card:hover {
-      border-color: var(--primary);
-      transform: translateY(-2px);
-      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    }
-
-    .menu-header {
-      display: flex;
-      align-items: center;
-    }
-
-    .icon {
-      margin-right: 12px;
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-    }
-
-    .icon-svg {
-      display: block;
-      width: 24px;
-      height: 24px;
-    }
-
-    .menu-title {
-      font-size: 1.1rem;
-      font-weight: bold;
-    }
-
-    .menu-desc {
-      font-size: 0.85rem;
-      color: #6b7280;
-      margin-top: 6px;
-      margin-left: 36px;
-    }
-  </style>
+  <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
@@ -98,7 +14,7 @@
 
     <div class="menu-grid">
       <!-- SCRIPT_URL は GAS によって注入される -->
-      <a href="<?= SCRIPT_URL ?>?page=register" class="menu-card" target="_top">
+      <a href="./register.html" class="menu-card" target="_top">
         <div class="menu-header">
           <div class="icon">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-svg">
@@ -110,7 +26,7 @@
         </div>
       </a>
 
-      <a href="<?= SCRIPT_URL ?>?page=cancel" class="menu-card" target="_top">
+      <a href="./cancel.html" class="menu-card" target="_top">
         <div class="menu-header">
           <div class="icon">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-svg">
@@ -123,7 +39,7 @@
         </div>
       </a>
 
-      <a href="<?= SCRIPT_URL ?>?page=results" class="menu-card" target="_top">
+      <a href="./results.html" class="menu-card" target="_top">
         <div class="menu-header">
           <div class="icon">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-svg">
@@ -135,7 +51,7 @@
         </div>
       </a>
 
-      <a href="<?= SCRIPT_URL ?>?page=create" class="menu-card" style="margin-top: 16px; border-style: dashed" target="_top">
+      <a href="./create.html" class="menu-card" style="margin-top: 16px; border-style: dashed" target="_top">
         <div class="menu-header">
           <div class="icon">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-svg">
@@ -146,6 +62,20 @@
           <div class="menu-title">練習・会場の新規設定</div>
         </div>
         <div class="menu-desc">【管理者向け】新しい練習日程をシステムに追加します</div>
+      </a>
+
+      <a href="./history.html" class="menu-card" style="margin-top: 16px; border-style: dashed" target="_top">
+        <div class="menu-header">
+          <div class="icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-svg">
+              <polyline points="21 8 21 21 3 21 3 8"></polyline>
+              <rect x="1" y="3" width="22" height="5"></rect>
+              <line x1="10" y1="12" x2="14" y2="12"></line>
+            </svg>
+          </div>
+          <div class="menu-title">過去ログ・アーカイブ</div>
+        </div>
+        <div class="menu-desc">過去の練習記録の確認と、終了した練習のアーカイブ処理を行います</div>
       </a>
     </div>
   </div>
