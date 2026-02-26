@@ -1,62 +1,35 @@
-# 練習参加登録システム (Participation Practice System)
+# KarutaDX プロジェクト (Monorepo)
 
-本システムは、静的ホスティング（GitHub Pages / GitLab Pages等）で動作するフロントエンドと、Google Apps Script (GAS)をJSON APIとして利用するバックエンドを組み合わせた完全分離型のモダンな構成に移行しました。
-これにより、GAS特有の画面読み込み遅延がなくなり、高速な表示を実現しています。
+本リポジトリは、競技かるた会向けの各種システムを統合管理するモノレポ（Monorepo）です。
+将来的な複数アプリケーションへの拡張を見据え、特定の役割を持つアプリケーションごとにディレクトリを分割して管理しています。
 
-## 機能
-- **練習一覧表示**: 開催中の練習一覧と参加状況（残枠）を確認できます。
-- **参加登録**: 複数日程の練習へ同時に参加登録が可能です（氏名・級・鍵当番希望なども送信）。
-- **キャンセル**: 自分の登録情報を検索してキャンセルできます。
-- **会場・練習日程の管理**: 練習枠の追加、会場マスターの編集が行えます。
+## 📂 ディレクトリ構成 (Directory Structure)
 
-## 技術スタック
-- **フロントエンド**: HTML, ローカルVanilla JS (Vercel, GitHub Pages 等でホスト可能)
-- **バックエンド**: TypeScript, Google Apps Script (GAS) を JSON API として利用
-- **通信層**: Fetch API (`src/api_client.js`)
-- **ビルド・デプロイ**: Node.js, esbuild, clasp
-- **テスト**: Jest, ts-jest
+本リポジトリは以下の主要なディレクトリで構成されています。
 
-## 開発環境とデプロイの手順
+### 1. [practice-app/](./practice-app/)
+**競技かるた練習参加登録システム**
+* かるた会の練習参加予約、定員管理、履歴管理を行うWebアプリケーション群です。
+* 現在はフロントエンド（各種静的ホスティング）とバックエンド（Google Apps Script: GAS API）の分離構成で稼働していますが、今後の段階的なアップデートとして **Supabaseへの移行** が計画されています。
+* 詳細な仕様やデプロイ手順は各アプリの `practice-app/README.md` および `practice-app/docs/practice_spec.md` を参照してください。
 
-### 1. リポジトリのクローンとパッケージインストール
-```bash
-git clone <repository_url>
-cd participation-practice
-npm install
-```
+### 2. [auth-app/](./auth-app/)
+**認証基盤 (Auth Infrastructure)**
+* 競技かるた会の各アプリケーション（練習参加登録など）で共通して利用される独立した認証システムおよび会員管理基盤です。
+* Supabase AuthとLINEログイン（OAuth）を活用し、複数アプリケーションにまたがる共通のセッションや会員データを提供します。
+* 詳細な仕様は `auth-app/README.md` および `auth-app/docs/auth_spec.md` を参照してください。
 
-### 2. GAS バックエンドの設定とデプロイ
-あらかじめ [Google Apps Script API](https://script.google.com/home/usersettings) を有効にしておき、claspにログインします。
-```bash
-npx clasp login
-```
+### 3. [docs/](./docs/)
+**共通ドキュメント (Shared Documentation)**
+* システム全体に関わる共通のドキュメントやフロー図（シーケンス・状態遷移など）を格納しています。
+* アプリケーション固有の仕様（各アプリのアーキテクチャやDB設計など）はそれぞれのディレクトリ配下の `docs/` に配置されます。
 
-ルートディレクトリにある `.clasp.json` をご自身のGASプロジェクトIDに合わせて設定し、デプロイコマンドを実行します。
-```bash
-# GASへバックエンドコード (dist/gas) をビルド＆デプロイ
-npm run deploy
-```
-デプロイ完了後、GAS上で「Webアプリとして導入（全員がアクセス可能）」を行ってください。
-※初回は `setupSpreadsheet()` 関数を実行してシート構造を作成します。
+---
 
-### 3. フロントエンドの設定 (APIエンドポイントの接続)
-GASから発行された Web App の URL をコピーし、`src/config.js` に貼り付けます。
-```javascript
-export const config = {
-  GAS_API_URL: 'https://script.google.com/macros/s/XXXXX/exec'
-};
-```
+## 🚀 今後の展望 (Future Roadmap)
 
-### 4. フロントエンドのビルドとホスティング
-```bash
-npm run build
-```
-実行すると `dist/public/` フォルダ内にフロントエンド用の静的ファイルが出力されます。
-この `dist/public/` ディレクトリの中身を GitHub Pages, GitLab Pages, Vercel 等にデプロイして公開してください。
+1. **認証基盤の確立 (`auth-app`)**
+   * LINEアカウントと連携した共通の会員登録・ログイン基盤となる `auth-app` の構築を行います。
+2. **`practice-app` の Supabase 移行**
+   * 既存のGASベース（JSON API）のシステムから、新しく構築する認証基盤（Supabase）を参照するモダンなアプリケーションへ移行します。
 
-## スクリプト一覧 (package.json)
-- `npm run start` : `dist/public/` フォルダをローカルサーバー (`http-server`) で起動し、動作確認を行います。
-  - **ローカルテスト(モックモード)について**: `src/config.js` の `GAS_API_URL` が未設定(`YOUR_GAS_WEB_APP_URL_HERE`のまま)の場合は、自動的にモックデータを使用して画面遷移やフォーム動作のテストが可能です。実際にGASのデータを使用したい場合は、一時的に`config.js`に本物のURLを設定して起動してください。
-- `npm test` : Jestによるユニットテストを実行します。
-- `npm run build` : `.ts`ファイルをGAS用の`dist/gas/Code.js`にバンドルし、フロントエンド用ファイルを`dist/public/`へ出力します。
-- `npm run deploy` : GASへ設定ファイルとバックエンドコードをプッシュし、デプロイします。
